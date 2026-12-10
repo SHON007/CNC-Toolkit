@@ -1,5 +1,12 @@
 import { getMachineProfile, type MachineKind } from "./machineProfiles";
 
+export interface ProgramDiffLine {
+  lineNumber: number;
+  before: string;
+  after: string;
+  changed: boolean;
+}
+
 export interface ProgramAnalysisResult {
   machine: MachineKind;
   totalLines: number;
@@ -7,6 +14,7 @@ export interface ProgramAnalysisResult {
   issues: string[];
   fixesApplied: string[];
   fixedCode: string;
+  diff: ProgramDiffLine[];
 }
 
 export function analyzeAndRepairProgram(
@@ -17,71 +25,101 @@ export function analyzeAndRepairProgram(
   const issues: string[] = [];
   const fixesApplied: string[] = [];
 
-  // Почистване на често срещани OCR/артефакти при снимка
-  let normalized = rawCode
+  const normalized = rawCode
     .replace(/\r\n/g, "\n")
+    .replace(/\r/g, "\n")
     .replace(/[“”]/g, '"')
     .replace(/[‘’]/g, "'");
 
-  const lines = normalized.split("\n");
-  const cleanedLines: string[] = [];
+  const rawLines = normalized.split("\n");
+  const workingLines: string[] = [];
 
-  lines.forEach((line, idx) => {
+  rawLines.forEach((line, idx) => {
     const trimmed = line.trim();
     if (!trimmed) return;
 
-    // Поправка на често срещано объркване O/0 пред цифри при G/M/N кодове (напр. GO1 -> G01, MO3 -> M03)
-    const fixedLine = trimmed.replace(/\b([GMN])O(\d+)/gi, (_, prefix: string, digits: string) => {
-      fixesApplied.push(`Line ${idx + 1}: replaced 'O' with '0' in ${prefix.toUpperCase()}0${digits}`);
-      return `${prefix.toUpperCase()}0${digits}`;
-    });
+    // Корекция на O -> 0 след буквени кодове като G, M, N, T, S, F, X, Y, Z, I, J, K, R
+    const fixedLine = trimmed.replace(
+      /\b([GMNTFSXYZIJKR])O(?=\d)/gi,
+      (_, letter: string) => {
+        const replacement = `${letter.toUpperCase()}0`;
+        fixesApplied.push(`Ред ${idx + 1}: заменено 'O' с '0' в ${replacement}`);
+        return replacement;
+      }
+    );
 
-    if (/[^A-Za-z0-9_.+\-;#()% /:=\[\]]/.test(fixedLine)) {
-      issues.push(`Line ${idx + 1}: unusual characters detected ("${fixedLine}")`);
+    if (/[^A-Za-z0-9_.+\-;#()% /:=\[\]а-яА-Я]/.test(fixedLine)) {
+      issues.push(`Ред ${idx + 1}: открити необичайни символи ("${fixedLine}")`);
     }
 
-    cleanedLines.push(fixedLine);
+    if (/\b(G0?1|G0?2|G0?3)\b/i.test(fixedLine) && !/\bF\d/i.test(fixedLine) && machine !== "sinker-edm") {
+      issues.push(`Ред ${idx + 1}: интерполация (${fixedLine}) без явно зададено подаване F`);
+    }
+
+    workingLines.push(fixedLine);
   });
 
-  const upperJoined = cleanedLines.join(" ").toUpperCase();
+  const joinedUpper = workingLines.join(" ").toUpperCase();
 
-  if (!/\b(G20|G21|G70|G71)\b/.test(upperJoined)) {
-    issues.push(`Missing unit definition for ${profile.labelBg} (e.g. G21)`);
-    cleanedLines.unshift("G21");
-    fixesApplied.push("Prepended G21 (metric units)");
+  if (!/\b(G20|G21|G70|G71)\b/.test(joinedUpper)) {
+    issues.push(`Липсва задаване на мерни единици за ${profile.labelBg} (препоръчително ${profile.defaultUnitCode})`);
+    workingLines.unshift(profile.defaultUnitCode);
+    fixesApplied.push(`Добавено ${profile.defaultUnitCode} в началото на програмата`);
   }
 
-  if (!/\bG90\b/.test(upperJoined) && machine !== "wire-edm") {
-    issues.push("Missing G90 absolute positioning mode");
-    cleanedLines.splice(1, 0, "G90");
-    fixesApplied.push("Inserted G90 after header/units");
+  if (!/\b(G90|G91)\b/.test(joinedUpper) && machine !== "wire-edm") {
+    issues.push("Липсва избор на координатен режим (G90/G91)");
+    const insertIdx = workingLines.length > 0 ? 1 : 0;
+    workingLines.splice(insertIdx, 0, "G90");
+    fixesApplied.push("Добавено G90 (абсолютни координати)");
   }
 
-  if (machine === "lathe" && !/\bG50\b/.test(upperJoined)) {
-    issues.push("Lathe check: consider G50 spindle RPM limit before G96");
+  if ((machine === "mill" || machine === "lathe") && !/\bS\d+/i.test(joinedUpper)) {
+    issues.push(`Профил ${profile.labelBg}: не са открити обороти на шпиндела (S...)`);
   }
 
-  if (machine === "sinker-edm" && !/\b(EDM|CURRENT|ON|OFF|Z)\b/.test(upperJoined)) {
-    issues.push("Sinker EDM check: verify electrode depth (Z) and discharge parameters");
+  if (machine === "lathe" && !/\bG50\b/.test(joinedUpper)) {
+    issues.push("Профил Струг: проверете лимита на оборотите (G50 S...) преди G96");
   }
 
-  if (machine === "wire-edm" && !/\b(G41|G42|G40)\b/.test(upperJoined)) {
-    issues.push("Wire EDM check: verify wire offset codes (G41/G42/G40)");
+  if (machine === "sinker-edm" && !/\bZ[+-]?\d/i.test(joinedUpper)) {
+    issues.push("Профил Обемна ерозия: не е открита координата/дълбочина по ос Z");
   }
 
-  if (!/\b(M30|M02)\b/.test(upperJoined)) {
-    issues.push("Missing program end command (M30)");
-    cleanedLines.push("M30");
-    fixesApplied.push("Appended M30 at end of program");
+  if (machine === "wire-edm" && !/\b(G41|G42|G40)\b/.test(joinedUpper)) {
+    issues.push("Профил Нишкова ерозия: проверете кодовете за корекция на телта (G41/G42/G40)");
+  }
+
+  if (!/\b(M30|M02|M2)\b/.test(joinedUpper)) {
+    issues.push("Липсва команда за край на програмата (M30)");
+    workingLines.push("M30");
+    fixesApplied.push("Добавено M30 в края на програмата");
+  }
+
+  const fixedCode = workingLines.join("\n");
+  const origNonEmpty = rawLines.map((l) => l.trim()).filter(Boolean);
+  const maxLen = Math.max(origNonEmpty.length, workingLines.length);
+  const diff: ProgramDiffLine[] = [];
+
+  for (let i = 0; i < maxLen; i++) {
+    const before = origNonEmpty[i] ?? "";
+    const after = workingLines[i] ?? "";
+    diff.push({
+      lineNumber: i + 1,
+      before,
+      after,
+      changed: before !== after,
+    });
   }
 
   return {
     machine,
-    totalLines: lines.length,
-    nonEmptyLines: cleanedLines.length,
+    totalLines: rawLines.length,
+    nonEmptyLines: workingLines.length,
     issues,
     fixesApplied,
-    fixedCode: cleanedLines.join("\n"),
+    fixedCode,
+    diff,
   };
 }
 
@@ -90,14 +128,13 @@ export async function readProgramFromFile(file: File): Promise<string> {
 }
 
 export async function extractProgramTextFromImage(file: File): Promise<string> {
-  // Използва Tesseract.js ако е наличен в средата; иначе връща ясно съобщение
   try {
     const mod = await import("tesseract.js");
     const { data } = await mod.recognize(file, "eng");
     return data.text || "";
   } catch {
     throw new Error(
-      "OCR модулът (tesseract.js) не е инсталиран. Поставете разпознатия текст от снимката в редактора или инсталирайте tesseract.js."
+      "OCR модулът (tesseract.js) не е инсталиран в тази среда. Поставете текста ръчно или го заредете от файл."
     );
   }
 }

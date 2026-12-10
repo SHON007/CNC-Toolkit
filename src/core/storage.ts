@@ -14,6 +14,6 @@ export function saveToStorage<T>(key: string, value: T): void {
     if (typeof window === "undefined" || !window.localStorage) return;
     window.localStorage.setItem(key, JSON.stringify(value));
   } catch {
-    // Ignore storage quota or private mode errors
+    // Игнорирай при липса на достъп или запълнена квота
   }
 }
