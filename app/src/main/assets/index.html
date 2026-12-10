@@ -3,15 +3,17 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CNC Toolkit – AI анализ</title>
+<title>CNC Toolkit</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#f0f2f5;color:#222}
   header{background:#1a1a1a;color:#fff;padding:12px 16px;font-size:20px;position:sticky;top:0;z-index:100}
-  nav{display:flex;gap:8px;overflow-x:auto;padding:8px 16px;background:#fff;border-bottom:1px solid #ddd}
-  nav button{border:none;background:transparent;padding:8px 12px;border-radius:6px;cursor:pointer;font-weight:600;color:#666;white-space:nowrap}
+  nav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;background:#fff;border-bottom:1px solid #ddd}
+  nav button{border:none;background:transparent;padding:8px 10px;border-radius:6px;cursor:pointer;font-weight:600;color:#666;white-space:nowrap;font-size:14px}
   nav button.active{color:#d4a017;border-bottom:3px solid #d4a017}
   main{padding:16px;max-width:900px;margin:0 auto}
+  .tab-section{display:none}
+  .tab-section.active{display:block}
   .card{background:#fff;border-radius:10px;padding:16px;margin-bottom:16px;box-shadow:0 1px 3px rgba(0,0,0,0.08)}
   h2{font-size:15px;margin-bottom:10px;color:#555;text-transform:uppercase;letter-spacing:.5px}
   label{display:block;font-size:13px;margin:8px 0 4px;color:#666}
@@ -26,89 +28,95 @@
   #result{background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:12px;margin-top:16px;display:none;white-space:pre-wrap;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;line-height:1.5}
   .error{border-left:4px solid #ef4444;background:#fef2f2;padding:10px;margin-top:10px;color:#991b1b}
   .success{border-left:4px solid #10b981;background:#f0fdf4;padding:10px;margin-top:10px;color:#065f46}
-  .chip{display:inline-block;background:#eef2ff;color:#4f46e5;padding:2px 8px;border-radius:12px;font-size:12px;margin-right:6px}
   small{color:#888;font-size:12px}
 </style>
 </head>
 <body>
 <header>CNC Toolkit</header>
 <nav>
-  <button>G-code</button>
-  <button>Trace</button>
-  <button>Поддр.</button>
-  <button>Аларми</button>
-  <button>Детайл</button>
-  <button>Режими</button>
-  <button class="active">AI анализ</button>
+  <button onclick="showTab('tab-gcode')">G-code</button>
+  <button onclick="showTab('tab-poddr')">Поддр.</button>
+  <button onclick="showTab('tab-alarmi')">Алаърми</button>
+  <button onclick="showTab('tab-detial')">Детайл</button>
+  <button onclick="showTab('tab-regimi')">Режими</button>
+  <button class="active" onclick="showTab('tab-ai')">AI анализ</button>
 </nav>
 <main>
-  <div class="card">
-    <h2>Опиши проблема или въпроса</h2>
-    <textarea id="problem" rows="4" placeholder="Напр.: шинделът вибрира при 3000 обр./мин, аларма 25050 на оста Z..."></textarea>
-  </div>
-
-  <div class="card">
-    <h2>Снимки или видео: аларма, детайл, struggling, инструмент, машина</h2>
-    <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
-      <label style="margin:0;flex:0 0 auto">Изберете файлове</label>
-      <input type="file" id="files" multiple accept="image/*,video/*" style="flex:1">
+  <!-- G-code -->
+  <section id="tab-gcode" class="tab-section">
+    <div class="card"><h2>G-code</h2><p>Тук се editores G-code програмата.</p></div>
+  </section>
+  <!-- Поддр -->
+  <section id="tab-poddr" class="tab-section">
+    <div class="card"><h2>Поддръжка</h2><p>Инструменти за поддръжка на машината.</p></div>
+  </section>
+  <!-- Алаърми -->
+  <section id="tab-alarmi" class="tab-section">
+    <div class="card"><h2>Алаърми</h2><p>Списък с аларми и Kodove.</p></div>
+  </section>
+  <!-- Детайл -->
+  <section id="tab-detial" class="tab-section">
+    <div class="card"><h2>Детайл</h2><p>Технически детайли за инструмента.</p></div>
+  </section>
+  <!-- Режими -->
+  <section id="tab-regimi" class="tab-section">
+    <div class="card"><h2>Режими</h2><p>Оперативни режими на контролера.</p></div>
+  </section>
+  <!-- AI анализ (nov UI) -->
+  <section id="tab-ai" class="tab-section active">
+    <div class="card">
+      <h2>Опиши проблема или въпроса</h2>
+      <textarea id="problem" rows="4" placeholder="Напр.: шинделът вибрира при 3000 обр./мин, аларма 25050 на оста Z..."></textarea>
     </div>
-    <div id="fileList" class="file-list"></div>
-  </div>
-
-  <div class="card">
-    <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
-      <input type="checkbox" id="includeGcode" checked>
-      <label style="margin:0">Добави G-code програмата от първия таб</label>
+    <div class="card">
+      <h2>Снимки или видео: аларма, детайл, struggling, инструмент, машина</h2>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <label style="margin:0;flex:0 0 auto">Изберете файлове</label>
+        <input type="file" id="files" multiple accept="image/*,video/*" style="flex:1">
+      </div>
+      <div id="fileList" class="file-list"></div>
     </div>
-    <button class="btn-analyze" id="analyzeBtn">Анализирай</button>
-  </div>
-
-  <div class="card">
-    <h2>Машина и управление</h2>
-    <div class="row">
-      <div class="col">
-        <label>Марка / модел</label>
-        <input type="text" id="machine" value="Dmg Mori DMU 50">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+        <input type="checkbox" id="includeGcode" checked>
+        <label style="margin:0">Добави G-code програмата от първия таб</label>
       </div>
-      <div class="col">
-        <label>Управление</label>
-        <input type="text" id="control" value="Sinumeric Siemens 840d sl">
-      </div>
-      <div class="col">
-        <label>Опции / версия</label>
-        <input type="text" id="options" value="Operate 4.x">
-      </div>
+      <button class="btn-analyze" id="analyzeBtn">Анализирай</button>
     </div>
-    <label style="margin-top:10px">AI доставчик</label>
-    <select id="aiProvider" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px">
-      <option value="combo">Комбиниран: FreeLLMAPI → Gemini (винаги безплатен)</option>
-      <option value="freellmapi">FreeLLMAPI (auto)</option>
-      <option value="gemini">Google Gemini Free</option>
-    </select>
-  </div>
-
-  <div class="card" style="margin-top:16px">
-    <h2>FreeLLMAPI настройки</h2>
-    <div class="row">
-      <div class="col">
-        <label>Base URL</label>
-        <input type="text" id="fllmBase" value="http://127.0.0.1:3001/v1">
+    <div class="card">
+      <h2>Машина и управление</h2>
+      <div class="row">
+        <div class="col"><label>Марка / модел</label><input type="text" id="machine" value="Dmg Mori DMU 50"></div>
+        <div class="col"><label>Управление</label><input type="text" id="control" value="Sinumeric Siemens 840d sl"></div>
+        <div class="col"><label>Опции / версия</label><input type="text" id="options" value="Operate 4.x"></div>
       </div>
-      <div class="col">
-        <label>Unified Key</label>
-        <input type="text" id="fllmKey" value="freellmapi-key">
-      </div>
+      <label style="margin-top:10px">AI доставчик</label>
+      <select id="aiProvider" style="width:100%;padding:10px;border:1px solid #ccc;border-radius:6px">
+        <option value="combo">Комбиниран: FreeLLMAPI → Gemini (винаги безплатен)</option>
+        <option value="freellmapi">FreeLLMAPI (auto)</option>
+        <option value="gemini">Google Gemini Free</option>
+      </select>
     </div>
-    <button onclick="saveFllm()" style="margin-top:8px;padding:8px 16px;border:1px solid #ccc;background:#fff;border-radius:6px;cursor:pointer">Запиши настройки</button>
-    <small>Същият телефон: 127.0.0.1:3001. PC в мрежата: http://IP:3001/v1</small>
-  </div>
-
-  <div id="status" style="font-size:12px;color:#666;margin-top:8px"></div>
-  <div id="result"></div>
+    <div class="card" style="margin-top:16px">
+      <h2>FREELLMAPI НАСТРОЙКИ</h2>
+      <div class="row">
+        <div class="col"><label>Base URL</label><input type="text" id="fllmBase" value="http://127.0.0.1:3001/v1"></div>
+        <div class="col"><label>Unified Key</label><input type="text" id="fllmKey" value="freellmapi-key"></div>
+      </div>
+      <button onclick="saveFllm()" style="margin-top:8px;padding:8px 16px;border:1px solid #ccc;background:#fff;border-radius:6px;cursor:pointer">Запиши настройки</button>
+      <small>Същият телефон: 127.0.0.1:3001. PC в мрежата: http://IP:3001/v1</small>
+    </div>
+    <div id="status" style="font-size:12px;color:#666;margin-top:8px"></div>
+    <div id="result"></div>
+  </section>
 </main>
-
 <script>
+function showTab(id){
+  document.querySelectorAll('.tab-section').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  event.target.classList.add('active');
+}
 const files=[];const fileListEl=document.getElementById('fileList');
 document.getElementById('files').addEventListener('change',function(e){
   Array.from(e.target.files).forEach(f=>{
@@ -125,7 +133,6 @@ window.removeFile=function(name){
   files.forEach(f=>{const div=document.createElement('div');div.className='file-item';div.innerHTML='<span>📎 '+f.name+'</span><span style="font-size:11px;color:#888">('+Math.round(f.size/1024)+' KB)</span><button onclick="removeFile(\''+f.name+'\')">✕</button>';fileListEl.appendChild(div);});
 };
 function saveFllm(){localStorage.setItem('cnc_fllm_base',document.getElementById('fllmBase').value.trim());localStorage.setItem('cnc_fllm_key',document.getElementById('fllmKey').value.trim());alert('Записано');}
-
 document.getElementById('analyzeBtn').addEventListener('click',async()=>{
   const btn=document.getElementById('analyzeBtn');const res=document.getElementById('result');const status=document.getElementById('status');
   btn.disabled=true;res.style.display='none';res.innerHTML='';
@@ -149,7 +156,7 @@ document.getElementById('analyzeBtn').addEventListener('click',async()=>{
     if(!r.ok)throw new Error('Статус '+r.status);
     const j=await r.json();
     res.className='success';res.style.display='block';
-    res.textContent='Резултат от анализа:\n'+(j.answer||JSON.stringify(j,null,2));
+    res.textContent='Резултат от anaлиза:\n'+(j.answer||JSON.stringify(j,null,2));
   }catch(err){
     res.className='error';res.style.display='block';
     res.textContent='Грешка при свързване: '+err.message+'\n\nЛокален преглед:\nПроблем: '+(payload.problem||'—')+'\nМашина: '+payload.machine+'\nУправление: '+payload.control+'\nФайлове: '+payload.fileCount+'\nДоставчик: '+payload.provider;
