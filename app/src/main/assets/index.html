@@ -36,7 +36,7 @@
 <nav>
   <button onclick="showTab('tab-gcode')">G-code</button>
   <button onclick="showTab('tab-poddr')">Поддр.</button>
-  <button onclick="showTab('tab-alarmi')">Алаърми</button>
+  <button onclick="showTab('tab-alarmi')">Аларми</button>
   <button onclick="showTab('tab-detial')">Детайл</button>
   <button onclick="showTab('tab-regimi')">Режими</button>
   <button class="active" onclick="showTab('tab-ai')">AI анализ</button>
@@ -44,15 +44,15 @@
 <main>
   <!-- G-code -->
   <section id="tab-gcode" class="tab-section">
-    <div class="card"><h2>G-code</h2><p>Тук се editores G-code програмата.</p></div>
+    <div class="card"><h2>G-code</h2><p>Тук се редактираш G-code програмата.</p></div>
   </section>
   <!-- Поддр -->
   <section id="tab-poddr" class="tab-section">
     <div class="card"><h2>Поддръжка</h2><p>Инструменти за поддръжка на машината.</p></div>
   </section>
-  <!-- Алаърми -->
+  <!-- Аларми -->
   <section id="tab-alarmi" class="tab-section">
-    <div class="card"><h2>Алаърми</h2><p>Списък с аларми и Kodove.</p></div>
+    <div class="card"><h2>Аларми</h2><p>Списък с аларми и Kodove.</p></div>
   </section>
   <!-- Детайл -->
   <section id="tab-detial" class="tab-section">
@@ -66,10 +66,10 @@
   <section id="tab-ai" class="tab-section active">
     <div class="card">
       <h2>Опиши проблема или въпроса</h2>
-      <textarea id="problem" rows="4" placeholder="Напр.: шинделът вибрира при 3000 обр./мин, аларма 25050 на оста Z..."></textarea>
+      <textarea id="problem" rows="4" placeholder="Например: шпинделът вибрира при 3000 обр./мин, аларма 25050 на оста Z..."></textarea>
     </div>
     <div class="card">
-      <h2>Снимки или видео: аларма, детайл, struggling, инструмент, машина</h2>
+      <h2>Снимки или видео: аларма, детайл, стружка, инструмент, машина</h2>
       <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
         <label style="margin:0;flex:0 0 auto">Изберете файлове</label>
         <input type="file" id="files" multiple accept="image/*,video/*" style="flex:1">
@@ -79,15 +79,15 @@
     <div class="card">
       <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
         <input type="checkbox" id="includeGcode" checked>
-        <label style="margin:0">Добави G-code програмата от първия таб</label>
+        <label style="margin:0">Добави G-code програмата от първия раздел</label>
       </div>
       <button class="btn-analyze" id="analyzeBtn">Анализирай</button>
     </div>
     <div class="card">
       <h2>Машина и управление</h2>
       <div class="row">
-        <div class="col"><label>Марка / модел</label><input type="text" id="machine" value="Dmg Mori DMU 50"></div>
-        <div class="col"><label>Управление</label><input type="text" id="control" value="Sinumeric Siemens 840d sl"></div>
+        <div class="col"><label>Марка / модел</label><input type="text" id="machine" value="DMG MORI DMU 50"></div>
+        <div class="col"><label>Управление</label><input type="text" id="control" value="Sinumerik Siemens 840D sl"></div>
         <div class="col"><label>Опции / версия</label><input type="text" id="options" value="Operate 4.x"></div>
       </div>
       <label style="margin-top:10px">AI доставчик</label>
@@ -165,5 +165,7 @@ document.getElementById('analyzeBtn').addEventListener('click',async()=>{
   }
 });
 </script>
+<script src="freellmapi.js"></script>
+<script src="lang.js"></script>
 </body>
 </html>
