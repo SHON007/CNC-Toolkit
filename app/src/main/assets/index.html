@@ -209,7 +209,7 @@ try{if(localStorage.aiprov)$('prov').value=localStorage.aiprov}catch(e){}cfgLoad
 async function askAI(imgs,text){const mc=$('mach').value.trim();if(mc)text+='\n\nМашина и управление: '+mc;const P=$('prov').value,k=$('key').value.trim(),M=$('mdl').value.trim();if(!k)return'Въведи API ключ в таба „AI анализ“.';let u,hd,b,pick;
  if(P=='anthropic'){u='https://api.anthropic.com/v1/messages';hd={'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
   b={model:M||'claude-sonnet-5-5',max_tokens:4000,system:SYS,messages:[{role:'user',content:[...imgs.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})),{type:'text',text}]}]};pick=j=>j.content.map(x=>x.text||'').join('\n')}
- else if(P=='gemini'){u=`https://generativelanguage.googleapis.com/v1beta/models/${M||'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(k)}`;hd={'content-type':'application/json'};
+ else if(P=='gemini'){u=`https://generativelanguage.googleapis.com/v1beta/models/${M||'gemini-3.5-flash-lite'}:generateContent?key=${encodeURIComponent(k)}`;hd={'content-type':'application/json'};
   b={systemInstruction:{parts:[{text:SYS}]},contents:[{role:'user',parts:[...imgs.map(d=>({inline_data:{mime_type:'image/jpeg',data:d}})),{text}]}]};pick=j=>j.candidates[0].content.parts.map(x=>x.text||'').join('\n')}
  else{const base=$('url').value.trim().replace(/\/+$/,'');if(!base||!M)return'За „Друг“ въведи адрес на API и модел.';u=base+'/chat/completions';hd={'content-type':'application/json',authorization:'Bearer '+k};
   b={model:M,messages:[{role:'system',content:SYS},{role:'user',content:imgs.length?[{type:'text',text},...imgs.map(d=>({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+d}}))]:text}]};pick=j=>j.choices[0].message.content}
@@ -237,4 +237,4 @@ try{$('mach').value=localStorage.mach||''}catch(e){}$('mach').oninput=()=>{try{l
 $('mai').onclick=async()=>{if(!$('mach').value.trim()){$('aa').textContent='Попълни машината и управлението.';return}$('aa').textContent='Анализирам машината…';
  $('aa').textContent=await askAI(bags.af.length?(await canv(bags.af)).map(jpg):[],'Анализирай тази машина и управление: типични проблеми и аларми, машинни данни и параметри за проверка, график за поддръжка, софтуерни настройки и опции за по-безпроблемна работа, как да се подготвя оператора за бързо отстраняване на грешки.')};
 function redraw(){part();drawG();drawT()}addEventListener('resize',redraw);runG();
-</script></body></html>
+</script><script src="freellmapi.js"></script></body></html>

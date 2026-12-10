@@ -1,0 +1,60 @@
+(function(){
+'use strict';
+var orig=window.fetch.bind(window);
+function cfg(){return{
+ provider:localStorage.getItem('cnc_provider')||'combo',
+ base:(localStorage.getItem('cnc_fllm_base')||'http://127.0.0.1:3001/v1').replace(/\/$/,''),
+ key:localStorage.getItem('cnc_fllm_key')||'freellmapi-key',
+ mode:localStorage.getItem('cnc_fllm_mode')||'auto'
+};}
+async function geminiModel(k){
+ try{
+  var r=await orig('https://generativelanguage.googleapis.com/v1beta/models?key='+encodeURIComponent(k));
+  var j=await r.json(),ms=j.models||[];
+  var m=ms.find(function(x){return /flash-lite/.test(x.name)&&(x.supportedGenerationMethods||[]).includes('generateContent');})||ms.find(function(x){return /flash/.test(x.name)&&(x.supportedGenerationMethods||[]).includes('generateContent');});
+  return m?m.name.split('/').pop():'gemini-3.5-flash-lite';
+ }catch(e){return 'gemini-3.5-flash-lite';}
+}
+async function viaFree(c,text,images){
+ var content=images.length?[{type:'text',text:text}].concat(images.map(function(src){return{type:'image_url',image_url:{url:src}};})):text;
+ var modes=[...new Set([c.mode,'auto','auto:fast','auto:smart','auto:reliable'])];
+ var last;
+ for(var i=0;i<modes.length;i++){
+  try{
+   var r=await orig(c.base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},body:JSON.stringify({model:modes[i],messages:[{role:'user',content:content}]})});
+   if(!r.ok)throw new Error('FLLM '+r.status);
+   var j=await r.json(),t=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
+   if(!t)throw new Error('Empty');
+   return new Response(JSON.stringify({candidates:[{content:{parts:[{text:t}]}}]}),{status:200,headers:{'Content-Type':'application/json'}});
+  }catch(e){last=e;}
+ }
+ throw last||new Error('FreeLLMAPI unavailable');
+}
+window.fetch=async function(url,opts){
+ opts=opts||{};url=String(url);
+ if(url.indexOf('generativelanguage.googleapis.com')<0||!/models\//.test(url))return orig(url,opts);
+ var c=cfg(),km=url.match(/[?&]key=([^&]+)/),gkey=km?decodeURIComponent(km[1]) : '',body={};
+ try{body=JSON.parse(opts.body||'{}');}catch(e){}
+ var parts=[];(body.contents||[]).forEach(function(x){parts=parts.concat(x.parts||[]);});
+ var text=parts.map(function(p){return p.text||'';}).join('\n');
+ var images=parts.filter(function(p){return p.inlineData;}).map(function(p){return 'data:'+p.inlineData.mimeType+';base64,'+p.inlineData.data;});
+ if(c.provider==='freellmapi')return viaFree(c,text,images);
+ if(c.provider==='combo'){try{return await viaFree(c,text,images);}catch(e){}}
+ var model=await geminiModel(gkey);
+ return orig(url.replace(/models\/[^:/?]+/,'models/'+model),opts);
+};
+function ui(){
+ if(document.getElementById('cncAiBox'))return;
+ var c=cfg(),box=document.createElement('div');
+ box.id='cncAiBox';
+ box.style='background:#eef3f8;padding:10px;margin:10px;border-radius:8px';
+ box.innerHTML='<b>AI доставчик (винаги безплатни модели)</b><br><label>Режим <select id="cncProvider"><option value="combo">Комбиниран: FreeLLMAPI → Gemini</option><option value="gemini">Gemini Free (динамичен модел)</option><option value="freellmapi">FreeLLMAPI (auto)</option></select></label><br><label>FreeLLMAPI стратегия <select id="cncMode"><option>auto</option><option>auto:fast</option><option>auto:smart</option><option>auto:reliable</option><option>auto:balanced</option><option>auto:cheap</option></select></label><br><label>Base URL <input id="cncBase" style="width:100%" placeholder="http://127.0.0.1:3001/v1"></label><br><label>Unified Key <input id="cncKey" type="password" style="width:100%" placeholder="freellmapi-..."></label><small>Същият телефон: 127.0.0.1:3001. PC в локалната мрежа: http://IP:3001/v1</small>';
+ var sel=null;document.querySelectorAll('select').forEach(function(s){if(s.textContent.indexOf('Google Gemini')>-1)sel=s;});
+ if(sel&&sel.after)sel.after(box);else document.body.appendChild(box);
+ var p=box.querySelector('#cncProvider'),m=box.querySelector('#cncMode'),b=box.querySelector('#cncBase'),k=box.querySelector('#cncKey');
+ p.value=c.provider;m.value=c.mode;b.value=c.base;k.value=c.key==='freellmapi-key' ? '' : c.key;
+ function save(){localStorage.setItem('cnc_provider',p.value);localStorage.setItem('cnc_fllm_mode',m.value);localStorage.setItem('cnc_fllm_base',b.value.trim()||c.base);localStorage.setItem('cnc_fllm_key',k.value.trim()||'freellmapi-key');}
+ [p,m,b,k].forEach(function(el){el.addEventListener('change',save);el.addEventListener('input',save);});
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else ui();
+})();
