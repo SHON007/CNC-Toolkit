@@ -24,7 +24,11 @@ video{width:100%;border-radius:6px;display:none;margin-top:8px}</style></head><b
 <div class="row"><input type="file" id="gf"><select id="view"><option>XY</option><option>XZ</option><option>YZ</option></select></div>
 <div class="row"><button class="b p" id="draw">Покажи пътя</button><button class="b" id="play">Пусни симулация</button></div>
 <input type="range" id="pos" min="0" max="1000" value="1000">
-<canvas id="gc"></canvas><div class="st" id="gs"></div></section>
+<canvas id="gc"></canvas><div class="st" id="gs"></div>
+<div class="row"><button class="b" id="glint">Провери програмата</button><button class="b p" id="gai">AI анализ на програмата</button></div>
+<label>G-code от снимка: добави снимки на листинга или екрана (може няколко)</label><input type="file" id="gimg" accept="image/*" multiple>
+<button class="b" id="gfix" style="width:100%;margin-top:8px">AI: разчети и поправи G-code от снимките</button>
+<div class="st" id="gout" style="font-size:15px;color:var(--tx)"></div></section>
 <section id="t"><input type="file" id="tf"><div class="row" id="cols"></div><canvas id="tc"></canvas>
 <div class="st" id="ts">Зареди XML трейс от Sinumerik Operate (Диагностика → Trace) или CSV с време в първата колона.</div></section>
 <section id="m">
@@ -37,7 +41,7 @@ video{width:100%;border-radius:6px;display:none;margin-top:8px}</style></head><b
 <div id="risk"></div><div class="st" id="ms"></div></section>
 <section id="a">
 <div class="row"><input id="an" type="number" placeholder="Номер на аларма, напр. 61445"><button class="b p" id="ag">Намери решение</button></div>
-<button class="b" id="cam1" style="width:100%">Снимай екрана на машината</button><video id="v1" playsinline muted></video><label>Или избери снимка или видео на алармата</label><input type="file" id="aimg" accept="image/*,video/*"><button class="b p" id="aai" style="width:100%;margin-top:8px">AI анализ: решение стъпка по стъпка</button><div class="st" id="ao2" style="font-size:15px;color:var(--tx)"></div>
+<button class="b" id="cam1" style="width:100%">Снимай екрана на машината</button><video id="v1" playsinline muted></video><label>Или избери снимка или видео на алармата</label><input type="file" id="aimg" accept="image/*,video/*" multiple><button class="b p" id="aai" style="width:100%;margin-top:8px">AI анализ: решение стъпка по стъпка</button><div class="st" id="ao2" style="font-size:15px;color:var(--tx)"></div>
 <div class="st" id="ao">Въведи номер или снимай екрана с алармата. Разпознаването на текст от снимка изисква интернет.</div>
 <label>Добави аларма от твоите машини: номер; текст; решение</label><input id="aadd" placeholder="700123; Ниско налягане хидравлика; Провери помпата">
 <button class="b" id="asave" style="width:100%;margin-top:8px">Запази алармата</button></section>
@@ -63,6 +67,8 @@ video{width:100%;border-radius:6px;display:none;margin-top:8px}</style></head><b
 <label>Снимки или видео: аларма, детайл, стружка, инструмент, машина</label><input type="file" id="af" accept="image/*,video/*" multiple>
 <label class="ck" style="margin:10px 0"><input type="checkbox" id="incg" checked> Добави G-code програмата от първия таб</label>
 <button class="b p" id="ask" style="width:100%">Анализирай</button><div class="st" id="aa" style="font-size:15px;color:var(--tx)"></div>
+<label>Машина и управление (марка, модел, управление, версия на софтуера, опции)</label><textarea id="mach" style="height:70px" placeholder="DMG Mori DMU 50, Sinumerik 840D sl, Operate 4.8"></textarea>
+<button class="b" id="mai" style="width:100%;margin-top:8px">AI анализ на машината и управлението</button>
 <label>Доставчик на AI</label><select id="prov"><option value="anthropic">Anthropic Claude</option><option value="gemini">Google Gemini</option><option value="openai">Друг, OpenAI-съвместим (FreeLLMAPI, OpenRouter, Groq…)</option></select>
 <label>API ключ (пази се само в телефона)</label><input id="key" type="password">
 <label>Модел (празно = по подразбиране)</label><input id="mdl">
@@ -180,22 +186,27 @@ function part(){const S=$('seg').value.trim().split(/\n/).map(l=>l.split(';')).f
  g+=`G1 X${(dm+4).toFixed(1)}\nG40 G0 X200 Z100\nM5\nM30\n`;$('dg').value=g}
 $('mk').onclick=part;
 function img(f){return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);ok(c)};im.src=URL.createObjectURL(f)})}
-async function frames(f,n=4){const v=document.createElement('video');v.muted=true;v.src=URL.createObjectURL(f);await new Promise(ok=>v.onloadedmetadata=ok);
- const c=document.createElement('canvas'),w=Math.min(1280,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);c.width=w;c.height=h*n;const x=c.getContext('2d');
- for(let i=0;i<n;i++){v.currentTime=v.duration*(i+.5)/n;await new Promise(ok=>v.onseeked=ok);x.drawImage(v,0,h*i,w,h)}return c}
-const media=f=>f.type.startsWith('video')?frames(f):img(f);
-$('aimg').onchange=async e=>{const f=e.target.files[0];if(f){$('ao').textContent='Зареждам…';ocr(await media(f))}};
+async function frames(f,n=6){const v=document.createElement('video');v.muted=true;v.src=URL.createObjectURL(f);await new Promise(ok=>v.onloadedmetadata=ok);
+ const w=Math.min(1280,v.videoWidth),hh=Math.round(v.videoHeight*w/v.videoWidth),o=[];
+ for(let i=0;i<n;i++){v.currentTime=v.duration*(i+.5)/n;await new Promise(ok=>v.onseeked=ok);const c=document.createElement('canvas');c.width=w;c.height=hh;c.getContext('2d').drawImage(v,0,0,w,hh);o.push(c)}return o}
+const media=async f=>f.type.startsWith('video')?frames(f):[await img(f)];
+function stack(cs){const c=document.createElement('canvas');c.width=Math.max(...cs.map(x=>x.width));c.height=cs.reduce((s,x)=>s+x.height,0);let y=0;cs.forEach(x=>{c.getContext('2d').drawImage(x,0,y);y+=x.height});return c}
+async function canv(files){const o=[];for(const f of files)o.push(...await media(f));return o.slice(0,20)}
+const bags={};function bag(id,cb){bags[id]=[];const out=document.createElement('div');out.className='st';$(id).after(out);
+ const show=()=>{out.textContent=bags[id].length?`${bags[id].length} файла: ${bags[id].map(f=>f.name).join(', ')}  `:'';if(bags[id].length){const b=document.createElement('button');b.className='b';b.style.padding='4px 10px';b.textContent='Изчисти';b.onclick=()=>{bags[id]=[];show();cb&&cb()};out.appendChild(b)}};
+ $(id).onchange=e=>{bags[id].push(...e.target.files);e.target.value='';show();cb&&cb()}}
+let aC=[];bag('aimg',async()=>{aC=await canv(bags.aimg);if(aC.length){$('ao').textContent='Зареждам…';ocr(stack(aC))}});bag('af');bag('gimg');
 function calc(){const d=+$('kd').value,vc=+$('kv').value,fz=+$('kf').value,z=+$('kz').value||1,n=1000*vc/(Math.PI*d),vf=fz*z*n,Q=$('kap').value*$('kae').value*vf/1000;
  $('ko').textContent=`Обороти n = ${Math.round(n)} об/мин   → S${Math.round(n)}\nПодаване vf = ${Math.round(vf)} mm/min   → F${Math.round(vf)}\nОтнемане Q = ${Q.toFixed(1)} cm³/min`}
 document.querySelectorAll('#k input').forEach(i=>i.oninput=calc);calc();
 const cbs={};let cid=0;window.__cb=(i,t)=>{cbs[i](t);delete cbs[i]};
 const http=(u,hd,b)=>new Promise(ok=>{if(window.Native){const i=++cid;cbs[i]=ok;Native.post(i,u,JSON.stringify(hd),JSON.stringify(b))}else fetch(u,{method:'POST',headers:hd,body:JSON.stringify(b)}).then(r=>r.text()).then(ok,e=>ok(JSON.stringify({error:{message:e.message}})))});
-const SYS='Ти си опитен CNC технолог и сервизен инженер за Siemens Sinumerik, Heidenhain и Fanuc. Отговаряй на български. Структура: 1) Какво означава алармата или проблемът. 2) Вероятни причини, подредени по вероятност. 3) Решение стъпка по стъпка, с номерирани стъпки: какво се натиска на пулта, в кое меню, какви стойности се проверяват. 4) Ако не проработи: алтернатива 2, после алтернатива 3, всяка също стъпка по стъпка. 5) Нужни инструменти, консумативи и резервни части. 6) Кога да се извика сервиз. Ако има G-code, провери го за грешки, липсващи корекции, опасни движения и неоптимални режими. Видео се подава като кадри един под друг. Ако от снимката не се вижда достатъчно, кажи какво още да се снима. Напомняй за безопасност при работа по машината.';
+const SYS='Ти си опитен CNC технолог и сервизен инженер за Siemens Sinumerik, Heidenhain и Fanuc. Отговаряй на български. Структура: 1) Какво означава алармата или проблемът. 2) Вероятни причини, подредени по вероятност. 3) Решение стъпка по стъпка, с номерирани стъпки: какво се натиска на пулта, в кое меню, какви стойности се проверяват. 4) Ако не проработи: алтернатива 2, после алтернатива 3, всяка също стъпка по стъпка. 5) Нужни инструменти, консумативи и резервни части. 6) Кога да се извика сервиз. Ако има G-code, провери го за грешки, липсващи корекции, опасни движения и неоптимални режими. Видео се подава като кадри един под друг. Ако от снимката не се вижда достатъчно, кажи какво още да се снима. Съобрази отговора с конкретната машина, управление и версия на софтуера: посочи менюта, машинни данни и опции. Напомняй за безопасност при работа по машината.';
 function jpg(c){const s=Math.min(1,1600/Math.max(c.width,c.height)),d=document.createElement('canvas');d.width=c.width*s;d.height=c.height*s;d.getContext('2d').drawImage(c,0,0,d.width,d.height);return d.toDataURL('image/jpeg',.8).split(',')[1]}
 function cfgLoad(){let c={};try{c=JSON.parse(localStorage['ai_'+$('prov').value]||'{}')}catch(e){}$('key').value=c.key||'';$('mdl').value=c.mdl||'';$('url').value=c.url||''}
 function cfgSave(){try{localStorage['ai_'+$('prov').value]=JSON.stringify({key:$('key').value.trim(),mdl:$('mdl').value.trim(),url:$('url').value.trim()});localStorage.aiprov=$('prov').value}catch(e){}}
 try{if(localStorage.aiprov)$('prov').value=localStorage.aiprov}catch(e){}cfgLoad();$('prov').onchange=()=>{cfgLoad();cfgSave()};['key','mdl','url'].forEach(i=>$(i).onchange=cfgSave);
-async function askAI(imgs,text){const P=$('prov').value,k=$('key').value.trim(),M=$('mdl').value.trim();if(!k)return'Въведи API ключ в таба „AI анализ“.';let u,hd,b,pick;
+async function askAI(imgs,text){const mc=$('mach').value.trim();if(mc)text+='\n\nМашина и управление: '+mc;const P=$('prov').value,k=$('key').value.trim(),M=$('mdl').value.trim();if(!k)return'Въведи API ключ в таба „AI анализ“.';let u,hd,b,pick;
  if(P=='anthropic'){u='https://api.anthropic.com/v1/messages';hd={'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
   b={model:M||'claude-sonnet-5-5',max_tokens:4000,system:SYS,messages:[{role:'user',content:[...imgs.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})),{type:'text',text}]}]};pick=j=>j.content.map(x=>x.text||'').join('\n')}
  else if(P=='gemini'){u=`https://generativelanguage.googleapis.com/v1beta/models/${M||'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(k)}`;hd={'content-type':'application/json'};
@@ -204,9 +215,26 @@ async function askAI(imgs,text){const P=$('prov').value,k=$('key').value.trim(),
   b={model:M,messages:[{role:'system',content:SYS},{role:'user',content:imgs.length?[{type:'text',text},...imgs.map(d=>({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+d}}))]:text}]};pick=j=>j.choices[0].message.content}
  const t=await http(u,hd,b);try{const j=JSON.parse(t);if(j.error)return'Грешка: '+(j.error.message||JSON.stringify(j.error));return pick(j)}catch(e){return'Грешка: '+t.slice(0,300)}}
 $('aai').onclick=async()=>{const n=$('an').value;if(!lastC&&!n){$('ao2').textContent='Въведи номер или добави снимка на алармата.';return}
- $('ao2').textContent='Анализирам…';$('ao2').textContent=await askAI(lastC?[jpg(lastC)]:[],`Аларма ${n} на CNC машина (Sinumerik 840D sl / Operate, ако от снимката не е видно друго).\nРазпознат текст от екрана: ${lastTxt||'няма'}\nОбясни как да я отстраня стъпка по стъпка, с алтернативи ако първото решение не проработи.`)};
-$('ask').onclick=async()=>{$('aa').textContent='Подготвям файловете…';const imgs=[];for(const f of $('af').files)imgs.push(jpg(await media(f)));
+ $('ao2').textContent='Анализирам…';$('ao2').textContent=await askAI(aC.length?aC.map(jpg):lastC?[jpg(lastC)]:[],`Аларма ${n} на CNC машина (Sinumerik 840D sl / Operate, ако от снимката не е видно друго).\nРазпознат текст от екрана: ${lastTxt||'няма'}\nОбясни как да я отстраня стъпка по стъпка, с алтернативи ако първото решение не проработи.`)};
+$('ask').onclick=async()=>{$('aa').textContent='Подготвям файловете…';const imgs=[];imgs.push(...(await canv(bags.af)).map(jpg));
  let t=$('q2').value||'Анализирай приложените материали.';if($('incg').checked)t+='\n\nG-code програма:\n'+$('code').value.slice(0,20000);
  $('aa').textContent='Анализирам…';$('aa').textContent=await askAI(imgs,t)};
+function lint(t){const o=[],w={};let T=0,D=0,S=0,M=0,F=0,m=0,comp=0,end=0;const once=(k,s)=>{if(!w[k]){w[k]=1;o.push(s)}};
+ t.split(/\r?\n/).forEach((raw,i)=>{const l=raw.replace(/\(.*?\)|;.*/g,'').toUpperCase().trim(),n=i+1;if(!l)return;
+  if(/\bT\s*=?\s*["\w]/.test(l))T=1;if(/\bD\d/.test(l))D=1;if(/\bS\s*\d/.test(l))S=1;if(/\bM0?[34]\b/.test(l))M=1;if(/\bF\s*[\d.]/.test(l))F=1;
+  const g=l.match(/\bG0?([0-3])\b/);if(g)m=+g[1];if(/\bG4[12]\b/.test(l))comp=n;if(/\bG40\b/.test(l))comp=0;if(/\bM(30|17|0?2)\b|\bRET\b/.test(l))end=1;
+  const mv=/[XYZ]\s*=?\s*-?[\d.]/.test(l);
+  if(mv&&m>0){if(!T||!D)once('t',`Ред ${n}: рязане без активен инструмент T и корекция D`);if(!S||!M)once('s',`Ред ${n}: рязане без обороти S и M3/M4`);if(!F)once('f',`Ред ${n}: рязане без подаване F`)}
+  if(mv&&m==0&&/Z\s*=?\s*-/.test(l))o.push(`Ред ${n}: бърз ход G0 под Z0, провери за удар`)});
+ if(comp)o.push(`Корекцията G41/G42 от ред ${comp} не е изключена с G40`);if(!end)o.push('Липсва край на програмата (M30, M17 или M2)');return o}
+function showFix(t){$('gout').textContent=t;const m=t.match(/```[^\n]*\n([\s\S]*?)```/);if(m){const b=document.createElement('button');b.className='b p';b.style.cssText='width:100%;margin-top:8px';
+ b.textContent='Сложи поправената програма в редактора';b.onclick=()=>{$('code').value=m[1];runG();scrollTo(0,0)};$('gout').appendChild(b)}}
+$('glint').onclick=()=>{const o=lint($('code').value);$('gout').textContent=(o.length?'⚠ '+o.join('\n⚠ '):'Не открих явни проблеми.')+'\n\nЗа пълен анализ натисни „AI анализ на програмата“.'};
+$('gai').onclick=async()=>{$('gout').textContent='Анализирам програмата…';showFix(await askAI([],`Направи пълен анализ на тази CNC програма: липсващи редове и команди, нужни инструменти (списък с T, вид, диаметър, дължина), грешно въведени данни, опасни движения, режими на рязане. Накрая дай цялата поправена програма в един блок \`\`\`.\nЛокални предупреждения: ${lint($('code').value).join('; ')||'няма'}\n\nПрограма:\n${$('code').value.slice(0,30000)}`))};
+$('gfix').onclick=async()=>{if(!bags.gimg.length){$('gout').textContent='Добави снимки на програмата.';return}$('gout').textContent='Разчитам снимките…';
+ showFix(await askAI((await canv(bags.gimg)).map(jpg),'Снимките са на G-code листинг или екран на управление, по ред. Разчети програмата точно, ред по ред. Поправи грешките и обясни всяка поправка. Дай цялата поправена програма в един блок ```.'))};
+try{$('mach').value=localStorage.mach||''}catch(e){}$('mach').oninput=()=>{try{localStorage.mach=$('mach').value}catch(e){}};
+$('mai').onclick=async()=>{if(!$('mach').value.trim()){$('aa').textContent='Попълни машината и управлението.';return}$('aa').textContent='Анализирам машината…';
+ $('aa').textContent=await askAI(bags.af.length?(await canv(bags.af)).map(jpg):[],'Анализирай тази машина и управление: типични проблеми и аларми, машинни данни и параметри за проверка, график за поддръжка, софтуерни настройки и опции за по-безпроблемна работа, как да се подготвя оператора за бързо отстраняване на грешки.')};
 function redraw(){part();drawG();drawT()}addEventListener('resize',redraw);runG();
 </script></body></html>
