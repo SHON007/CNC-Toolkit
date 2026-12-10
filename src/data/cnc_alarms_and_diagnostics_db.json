@@ -1,0 +1,104 @@
+{
+  "meta": {
+    "title": "CNC Alarms, Diagnostics, Parameters & Maintenance Reference Database",
+    "version": "1.0.0",
+    "controls": [
+      "Heidenhain TNC7 / TNC 640 / TNC 620 / TNC 320 / TNC 128",
+      "Siemens Sinumerik 840D sl / 828D / 808D / Sinumerik ONE / SINAMICS S120"
+    ]
+  },
+  "alarms": [
+    {
+      "id": "HDH-160-00E3",
+      "brand": "Heidenhain",
+      "code": "160-00E3",
+      "severity": "error",
+      "title": "Spindle speed S is greater than NMAX from the tool table",
+      "causes": [
+        "Programmed RPM exceeds NMAX in TOOL.T"
+      ],
+      "steps": [
+        "Check NMAX in TOOL.T",
+        "Lower S or update NMAX"
+      ],
+      "clear_condition": "CE / RESET"
+    },
+    {
+      "id": "HDH-230-0193",
+      "brand": "Heidenhain",
+      "code": "230-0193",
+      "severity": "critical",
+      "title": "Position encoder: Amplitude too small",
+      "causes": [
+        "Dirty scale/read head or degraded signal"
+      ],
+      "steps": [
+        "Clean scale and read head",
+        "Check encoder connector and signal amplitude"
+      ],
+      "clear_condition": "RESET / Power cycle"
+    },
+    {
+      "id": "HDH-231-4003",
+      "brand": "Heidenhain",
+      "code": "231-4003",
+      "severity": "critical",
+      "title": "EMERGENCY STOP is active (emergency stop test)",
+      "causes": [
+        "E-stop pressed, guard door open, or safety relay tripped"
+      ],
+      "steps": [
+        "Release E-stops and close guard doors",
+        "Check safety relay LEDs and press RESET"
+      ],
+      "clear_condition": "RESET"
+    },
+    {
+      "id": "SIE-3000",
+      "brand": "Siemens Sinumerik",
+      "code": "3000",
+      "severity": "critical",
+      "title": "Emergency stop",
+      "causes": [
+        "E-stop active or open safety/guard circuit"
+      ],
+      "steps": [
+        "Check E-stop buttons, guard doors, and safety relay",
+        "Inspect PLC safety inputs and press RESET"
+      ],
+      "clear_condition": "RESET"
+    },
+    {
+      "id": "SIE-25050",
+      "brand": "Siemens Sinumerik",
+      "code": "25050",
+      "severity": "critical",
+      "title": "Axis %1 contour monitoring",
+      "causes": [
+        "Following error exceeded contour model or mechanical friction/overload"
+      ],
+      "steps": [
+        "Check lubrication, way covers, and axis load",
+        "Verify feedback cable and servo tuning"
+      ],
+      "clear_condition": "RESET"
+    },
+    {
+      "id": "SIE-207900",
+      "brand": "Siemens Sinumerik / SINAMICS",
+      "code": "207900 (F07900)",
+      "severity": "critical",
+      "title": "Drive: Motor blocked / speed controller at its limit",
+      "causes": [
+        "Mechanical obstruction, brake not released, or missing motor phase"
+      ],
+      "steps": [
+        "Check mechanical blockage and brake release",
+        "Verify U/V/W power wiring and current limits"
+      ],
+      "clear_condition": "RESET"
+    }
+  ],
+  "machine_profiles_and_maintenance": [],
+  "parameters_library": []
+}
