@@ -5,6 +5,7 @@ import {
   evaluateMaintenance,
   getMachineProfile,
   analyzeAndRepairProgram,
+  summarizeRepairs,
 } from "../index";
 
 const fsResult = calculateFeedsAndSpeeds({
@@ -35,5 +36,20 @@ const repaired = analyzeAndRepairProgram("GO1 X20 Y15", "lathe");
 assert.ok(repaired.fixedCode.includes("G01 X20 Y15"));
 assert.ok(repaired.fixedCode.includes("M30"));
 assert.ok(repaired.issues.some((i) => i.includes("G50")));
+
+const summary = summarizeRepairs([
+  {
+    id: "r1",
+    machineName: "Mill 1",
+    category: "servo-amplifier",
+    symptom: "Fault",
+    status: "in-repair",
+    estimatedCost: 300,
+    updatedAt: "2026-12-10",
+  },
+]);
+assert.equal(summary.total, 1);
+assert.equal(summary.activeIssues, 1);
+assert.equal(summary.totalEstimatedCost, 300);
 
 console.log("All CNC-Toolkit core unit tests passed.");

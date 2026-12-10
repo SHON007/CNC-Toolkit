@@ -6,3 +6,4 @@ export * from "./maintenance";
 export * from "./diagnosticEngine";
 export * from "./machineProfiles";
 export * from "./programAnalyzer";
+export * from "./componentRepair";
