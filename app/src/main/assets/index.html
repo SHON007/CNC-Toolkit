@@ -37,7 +37,7 @@ video{width:100%;border-radius:6px;display:none;margin-top:8px}</style></head><b
 <div id="risk"></div><div class="st" id="ms"></div></section>
 <section id="a">
 <div class="row"><input id="an" type="number" placeholder="Номер на аларма, напр. 61445"><button class="b p" id="ag">Намери решение</button></div>
-<button class="b" id="cam1" style="width:100%">Снимай екрана на машината</button><video id="v1" playsinline muted></video><label>Или избери снимка или видео на алармата</label><input type="file" id="aimg" accept="image/*,video/*">
+<button class="b" id="cam1" style="width:100%">Снимай екрана на машината</button><video id="v1" playsinline muted></video><label>Или избери снимка или видео на алармата</label><input type="file" id="aimg" accept="image/*,video/*"><button class="b p" id="aai" style="width:100%;margin-top:8px">AI анализ: решение стъпка по стъпка</button><div class="st" id="ao2" style="font-size:15px;color:var(--tx)"></div>
 <div class="st" id="ao">Въведи номер или снимай екрана с алармата. Разпознаването на текст от снимка изисква интернет.</div>
 <label>Добави аларма от твоите машини: номер; текст; решение</label><input id="aadd" placeholder="700123; Ниско налягане хидравлика; Провери помпата">
 <button class="b" id="asave" style="width:100%;margin-top:8px">Запази алармата</button></section>
@@ -63,7 +63,10 @@ video{width:100%;border-radius:6px;display:none;margin-top:8px}</style></head><b
 <label>Снимки или видео: аларма, детайл, стружка, инструмент, машина</label><input type="file" id="af" accept="image/*,video/*" multiple>
 <label class="ck" style="margin:10px 0"><input type="checkbox" id="incg" checked> Добави G-code програмата от първия таб</label>
 <button class="b p" id="ask" style="width:100%">Анализирай</button><div class="st" id="aa" style="font-size:15px;color:var(--tx)"></div>
-<label>Anthropic API ключ от console.anthropic.com (пази се само в телефона)</label><input id="key" type="password" placeholder="sk-ant-…"></section>
+<label>Доставчик на AI</label><select id="prov"><option value="anthropic">Anthropic Claude</option><option value="gemini">Google Gemini</option><option value="openai">Друг, OpenAI-съвместим (FreeLLMAPI, OpenRouter, Groq…)</option></select>
+<label>API ключ (пази се само в телефона)</label><input id="key" type="password">
+<label>Модел (празно = по подразбиране)</label><input id="mdl">
+<label>Адрес на API, само за „Друг“ (напр. https://…/v1)</label><input id="url"></section>
 <script>
 const $=id=>document.getElementById(id);
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');redraw()});
@@ -162,7 +165,7 @@ function al(n){n=+n;const a=my[n]||AL[n];if(a)return`${n}: ${a[0]}\nРешени
  return`${n}: няма я в базата. Натисни Help на пулта за текста и я добави отдолу.`}
 $('ag').onclick=()=>$('ao').textContent=al($('an').value);
 $('asave').onclick=()=>{const[n,t,s]=$('aadd').value.split(';').map(x=>x.trim());if(!+n||!t)return;my[+n]=[t,s||''];try{localStorage.al=JSON.stringify(my)}catch(e){}$('ao').textContent='Запазена.\n'+al(n);$('aadd').value=''};
-function ocr(c){$('ao').textContent='Разпознавам текста…';const go=()=>Tesseract.recognize(c,'eng').then(r=>{const ns=[...new Set(r.data.text.match(/\b\d{4,6}\b/g)||[])];
+let lastC=null,lastTxt='';function ocr(c){lastC=c;$('ao').textContent='Разпознавам текста…';const go=()=>Tesseract.recognize(c,'eng').then(r=>{lastTxt=r.data.text;const ns=[...new Set(r.data.text.match(/\b\d{4,6}\b/g)||[])];
  $('ao').textContent=ns.length?ns.map(al).join('\n\n'):'Не открих номер на аларма. Снимай по-отблизо, без отблясъци.'}).catch(()=>$('ao').textContent='Разпознаването не успя: провери интернета.');
  if(window.Tesseract)go();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=go;s.onerror=()=>$('ao').textContent='Няма интернет за разпознаване. Въведи номера ръчно.';document.head.appendChild(s)}}
 $('cam1').onclick=()=>cam($('cam1'),$('v1'),ocr);
@@ -185,16 +188,25 @@ $('aimg').onchange=async e=>{const f=e.target.files[0];if(f){$('ao').textContent
 function calc(){const d=+$('kd').value,vc=+$('kv').value,fz=+$('kf').value,z=+$('kz').value||1,n=1000*vc/(Math.PI*d),vf=fz*z*n,Q=$('kap').value*$('kae').value*vf/1000;
  $('ko').textContent=`Обороти n = ${Math.round(n)} об/мин   → S${Math.round(n)}\nПодаване vf = ${Math.round(vf)} mm/min   → F${Math.round(vf)}\nОтнемане Q = ${Q.toFixed(1)} cm³/min`}
 document.querySelectorAll('#k input').forEach(i=>i.oninput=calc);calc();
-try{$('key').value=localStorage.k||''}catch(e){}
-$('key').onchange=()=>{try{localStorage.k=$('key').value.trim()}catch(e){}};
-$('ask').onclick=async()=>{const k=$('key').value.trim();if(!k){$('aa').textContent='Въведи API ключ отдолу.';return}
- $('aa').textContent='Подготвям файловете…';const content=[];
- for(const f of $('af').files){const c=await media(f),s=Math.min(1,1600/Math.max(c.width,c.height)),d=document.createElement('canvas');d.width=c.width*s;d.height=c.height*s;d.getContext('2d').drawImage(c,0,0,d.width,d.height);
-  content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d.toDataURL('image/jpeg',.8).split(',')[1]}})}
+const cbs={};let cid=0;window.__cb=(i,t)=>{cbs[i](t);delete cbs[i]};
+const http=(u,hd,b)=>new Promise(ok=>{if(window.Native){const i=++cid;cbs[i]=ok;Native.post(i,u,JSON.stringify(hd),JSON.stringify(b))}else fetch(u,{method:'POST',headers:hd,body:JSON.stringify(b)}).then(r=>r.text()).then(ok,e=>ok(JSON.stringify({error:{message:e.message}})))});
+const SYS='Ти си опитен CNC технолог и сервизен инженер за Siemens Sinumerik, Heidenhain и Fanuc. Отговаряй на български. Структура: 1) Какво означава алармата или проблемът. 2) Вероятни причини, подредени по вероятност. 3) Решение стъпка по стъпка, с номерирани стъпки: какво се натиска на пулта, в кое меню, какви стойности се проверяват. 4) Ако не проработи: алтернатива 2, после алтернатива 3, всяка също стъпка по стъпка. 5) Нужни инструменти, консумативи и резервни части. 6) Кога да се извика сервиз. Ако има G-code, провери го за грешки, липсващи корекции, опасни движения и неоптимални режими. Видео се подава като кадри един под друг. Ако от снимката не се вижда достатъчно, кажи какво още да се снима. Напомняй за безопасност при работа по машината.';
+function jpg(c){const s=Math.min(1,1600/Math.max(c.width,c.height)),d=document.createElement('canvas');d.width=c.width*s;d.height=c.height*s;d.getContext('2d').drawImage(c,0,0,d.width,d.height);return d.toDataURL('image/jpeg',.8).split(',')[1]}
+function cfgLoad(){let c={};try{c=JSON.parse(localStorage['ai_'+$('prov').value]||'{}')}catch(e){}$('key').value=c.key||'';$('mdl').value=c.mdl||'';$('url').value=c.url||''}
+function cfgSave(){try{localStorage['ai_'+$('prov').value]=JSON.stringify({key:$('key').value.trim(),mdl:$('mdl').value.trim(),url:$('url').value.trim()});localStorage.aiprov=$('prov').value}catch(e){}}
+try{if(localStorage.aiprov)$('prov').value=localStorage.aiprov}catch(e){}cfgLoad();$('prov').onchange=()=>{cfgLoad();cfgSave()};['key','mdl','url'].forEach(i=>$(i).onchange=cfgSave);
+async function askAI(imgs,text){const P=$('prov').value,k=$('key').value.trim(),M=$('mdl').value.trim();if(!k)return'Въведи API ключ в таба „AI анализ“.';let u,hd,b,pick;
+ if(P=='anthropic'){u='https://api.anthropic.com/v1/messages';hd={'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+  b={model:M||'claude-sonnet-5-5',max_tokens:4000,system:SYS,messages:[{role:'user',content:[...imgs.map(d=>({type:'image',source:{type:'base64',media_type:'image/jpeg',data:d}})),{type:'text',text}]}]};pick=j=>j.content.map(x=>x.text||'').join('\n')}
+ else if(P=='gemini'){u=`https://generativelanguage.googleapis.com/v1beta/models/${M||'gemini-2.5-flash'}:generateContent?key=${encodeURIComponent(k)}`;hd={'content-type':'application/json'};
+  b={systemInstruction:{parts:[{text:SYS}]},contents:[{role:'user',parts:[...imgs.map(d=>({inline_data:{mime_type:'image/jpeg',data:d}})),{text}]}]};pick=j=>j.candidates[0].content.parts.map(x=>x.text||'').join('\n')}
+ else{const base=$('url').value.trim().replace(/\/+$/,'');if(!base||!M)return'За „Друг“ въведи адрес на API и модел.';u=base+'/chat/completions';hd={'content-type':'application/json',authorization:'Bearer '+k};
+  b={model:M,messages:[{role:'system',content:SYS},{role:'user',content:imgs.length?[{type:'text',text},...imgs.map(d=>({type:'image_url',image_url:{url:'data:image/jpeg;base64,'+d}}))]:text}]};pick=j=>j.choices[0].message.content}
+ const t=await http(u,hd,b);try{const j=JSON.parse(t);if(j.error)return'Грешка: '+(j.error.message||JSON.stringify(j.error));return pick(j)}catch(e){return'Грешка: '+t.slice(0,300)}}
+$('aai').onclick=async()=>{const n=$('an').value;if(!lastC&&!n){$('ao2').textContent='Въведи номер или добави снимка на алармата.';return}
+ $('ao2').textContent='Анализирам…';$('ao2').textContent=await askAI(lastC?[jpg(lastC)]:[],`Аларма ${n} на CNC машина (Sinumerik 840D sl / Operate, ако от снимката не е видно друго).\nРазпознат текст от екрана: ${lastTxt||'няма'}\nОбясни как да я отстраня стъпка по стъпка, с алтернативи ако първото решение не проработи.`)};
+$('ask').onclick=async()=>{$('aa').textContent='Подготвям файловете…';const imgs=[];for(const f of $('af').files)imgs.push(jpg(await media(f)));
  let t=$('q2').value||'Анализирай приложените материали.';if($('incg').checked)t+='\n\nG-code програма:\n'+$('code').value.slice(0,20000);
- content.push({type:'text',text:t});$('aa').textContent='Анализирам…';
- try{const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':k,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-  body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:3000,system:'Ти си опитен CNC технолог и сервизен инженер за Siemens Sinumerik, Heidenhain и Fanuc. Отговаряй на български, конкретно: вероятна причина, проверки по ред, решение, нужни инструменти, консумативи и резервни части. Ако има G-code, провери го за грешки, липсващи корекции, опасни движения и неоптимални режими. Видеото е подадено като няколко кадъра един под друг. Ако не се вижда достатъчно, кажи какво още да се снима. Напомняй за безопасност при работа по машината.',messages:[{role:'user',content}]})});
-  const j=await r.json();$('aa').textContent=j.content?j.content.map(b=>b.text||'').join('\n'):'Грешка: '+(j.error&&j.error.message||r.status)}catch(e){$('aa').textContent='Няма връзка: '+e.message}};
+ $('aa').textContent='Анализирам…';$('aa').textContent=await askAI(imgs,t)};
 function redraw(){part();drawG();drawT()}addEventListener('resize',redraw);runG();
 </script></body></html>
