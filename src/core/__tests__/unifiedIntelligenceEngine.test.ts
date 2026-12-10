@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import { runUnifiedIntelligence } from '../unifiedIntelligenceEngine.ts';
+const normal = runUnifiedIntelligence({ machineId: 'M-01', machineName: 'VMC 1', controlBrand: 'Siemens Sinumerik', operatingHours: 500, spindleRpm: 4000, feedRateMmMin: 1200, torqueNm: 20, airTempC: 22, processTempC: 28, toolWearPercent: 15, nominalToolLifeMin: 120 });
+assert.equal(normal.machineId, 'M-01');
+assert.ok(normal.healthIndex > 70 && normal.healthIndex <= 100);
+assert.ok(normal.estimatedToolRulMin > 0);
+const stressed = runUnifiedIntelligence({ machineId: 'M-02', machineName: 'DMU 50', controlBrand: 'DMG MORI', operatingHours: 2500, spindleRpm: 9000, feedRateMmMin: 3500, torqueNm: 95, airTempC: 22, processTempC: 52, toolWearPercent: 92, nominalToolLifeMin: 120, signals: { structuralStressIndex: 80, visionDefectScore: 0.8, acousticOrCurrentAnomaly: 0.7 } });
+assert.ok(stressed.failureRisk > normal.failureRisk);
+assert.ok(stressed.estimatedToolRulMin < normal.estimatedToolRulMin);
+console.log('All unifiedIntelligenceEngine unit tests passed.');
