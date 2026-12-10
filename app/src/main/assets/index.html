@@ -5,7 +5,7 @@
 @media(prefers-color-scheme:light){:root{--bg:#e8ecef;--pn:#fff;--ln:#c3ccd3;--tx:#18222a;--mu:#56656f;--ac:#b88700;--rp:#d0392b;color-scheme:light}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Roboto Condensed",Roboto,system-ui,sans-serif;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
 nav{display:flex;position:sticky;top:0;background:var(--pn);border-bottom:1px solid var(--ln);z-index:2}
-nav button{flex:1;padding:14px 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);font:600 15px inherit;font-family:inherit}
+nav button{flex:1;padding:14px 4px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mu);font:600 13px inherit;font-family:inherit}
 nav button.on{color:var(--tx);border-color:var(--ac)}
 section{display:none;padding:12px;max-width:900px;margin:auto}section.on{display:block}
 textarea,input,select{width:100%;background:var(--pn);color:var(--tx);border:1px solid var(--ln);border-radius:6px;padding:10px;font:14px ui-monospace,monospace}
@@ -17,8 +17,8 @@ canvas{width:100%;height:52vh;background:var(--pn);border:1px solid var(--ln);bo
 label{display:block;margin:10px 0 4px;color:var(--mu);font-size:14px}
 .ck{flex:0 0 auto;display:flex;gap:4px;align-items:center;font-size:13px}.ck input{width:auto}
 #risk{font:700 48px inherit;font-family:inherit;margin-top:14px}
-</style></head><body>
-<nav><button class="on" data-t="g">G-code</button><button data-t="t">Trace</button><button data-t="m">Поддръжка</button></nav>
+video{width:100%;border-radius:6px;display:none;margin-top:8px}</style></head><body>
+<nav><button class="on" data-t="g">G-code</button><button data-t="t">Trace</button><button data-t="m">Поддр.</button><button data-t="a">Аларми</button><button data-t="d">Детайл</button></nav>
 <section id="g" class="on">
 <textarea id="code" spellcheck="false"></textarea>
 <div class="row"><input type="file" id="gf"><select id="view"><option>XY</option><option>XZ</option><option>YZ</option></select></div>
@@ -26,14 +26,31 @@ label{display:block;margin:10px 0 4px;color:var(--mu);font-size:14px}
 <input type="range" id="pos" min="0" max="1000" value="1000">
 <canvas id="gc"></canvas><div class="st" id="gs"></div></section>
 <section id="t"><input type="file" id="tf"><div class="row" id="cols"></div><canvas id="tc"></canvas>
-<div class="st" id="ts">Зареди CSV, изнесен от Sinumerik Trace. Първата колона е времето.</div></section>
+<div class="st" id="ts">Зареди XML трейс от Sinumerik Operate (Диагностика → Trace) или CSV с време в първата колона.</div></section>
 <section id="m">
-<label>Часове на шпиндела от последното обслужване</label><input id="h" type="number" value="1200">
-<label>Интервал на обслужване, часове</label><input id="iv" type="number" value="2000">
-<label>Средно натоварване на шпиндела, %</label><input id="l" type="number" value="65">
-<label>Вибрации, mm/s RMS</label><input id="v" type="number" step="0.1" value="2.5">
-<label>Температура на лагерите, °C</label><input id="c" type="number" value="48">
+<label>Тип детайл (качество)</label><select id="ty"><option value="11000">L, ниско</option><option value="12000">M, средно</option><option value="13000">H, високо</option></select>
+<label>Температура на въздуха, °C</label><input id="ta" type="number" value="27">
+<label>Температура на процеса, °C</label><input id="tp" type="number" value="37">
+<label>Обороти, rpm</label><input id="n" type="number" value="1500">
+<label>Въртящ момент, Nm</label><input id="q" type="number" value="40">
+<label>Износване на инструмента, min</label><input id="tw" type="number" value="100">
 <div id="risk"></div><div class="st" id="ms"></div></section>
+<section id="a">
+<div class="row"><input id="an" type="number" placeholder="Номер на аларма, напр. 61445"><button class="b p" id="ag">Намери решение</button></div>
+<button class="b" id="cam1" style="width:100%">Снимай екрана на машината</button><video id="v1" playsinline muted></video>
+<div class="st" id="ao">Въведи номер или снимай екрана с алармата. Разпознаването на текст от снимка изисква интернет.</div>
+<label>Добави аларма от твоите машини: номер; текст; решение</label><input id="aadd" placeholder="700123; Ниско налягане хидравлика; Провери помпата">
+<button class="b" id="asave" style="width:100%;margin-top:8px">Запази алармата</button></section>
+<section id="d">
+<button class="b" id="cam2" style="width:100%">Снимай детайла за ориентир</button><video id="v2" playsinline muted></video><img id="ph" style="width:100%;display:none;border-radius:6px">
+<label>Сегменти на вала отляво надясно: Ø; дължина; допуск (0/-0.05 или ±0.1)</label>
+<textarea id="seg">50; 20; 0/-0.05
+40; 30; -0.01/-0.03
+30; 25; ±0.1</textarea>
+<div class="row"><input id="vc" type="number" value="180" title="Vc m/min"><input id="fz" type="number" step="0.01" value="0.1" title="f mm/об"></div>
+<button class="b p" id="mk" style="width:100%">Създай 3D модел и G-code</button>
+<canvas id="dc" style="height:30vh;margin-top:8px"></canvas><textarea id="dg" style="height:220px;margin-top:8px" spellcheck="false"></textarea>
+<div class="st">Размерите се програмират в средата на допуска. Полетата горе: Vc (m/min) и подаване (mm/об). Провери инструмента и нулата преди пускане.</div></section>
 <script>
 const $=id=>document.getElementById(id);
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');redraw()});
@@ -43,8 +60,12 @@ function readFile(inp,f){inp.onchange=()=>{const fl=inp.files[0];if(!fl)return;c
 
 /* G-code: G0/G1/G2/G3, G90/G91, I/J/K, R и Sinumerik CR= */
 let segs=[];
-function parse(t){let p={x:0,y:0,z:0},abs=1,m=0,f=0,out=[];
-for(const raw of t.split(/\r?\n/)){const l=raw.replace(/\(.*?\)|;.*/g,'').toUpperCase().replace(/CR\s*=/g,'R');const w={};
+function parse(t){let p={x:0,y:0,z:0},abs=1,m=0,f=0,out=[],mc=null;
+const drill=c=>{const a={...p,z:c.rfp+c.sdis},b={...p,z:c.dp},e={...p,z:c.rtp};out.push({a:p,b:a,r:1,f},{a,b,r:0,f},{a:b,b:e,r:1,f});p=e};
+for(const raw of t.split(/\r?\n/)){const l=raw.replace(/\(.*?\)|;.*/g,'').toUpperCase().replace(/CR\s*=/g,'R');if(/^\s*MCALL\s*$/.test(l)){mc=null;continue}
+ const cy=l.match(/(MCALL\s*)?CYCLE8[1-3]\s*\(([^)]*)\)/);
+ if(cy){const a=cy[2].split(',').map(parseFloat),c={rtp:a[0],rfp:a[1],sdis:a[2]||0,dp:isFinite(a[3])?a[3]:a[1]-a[4]};if(cy[1])mc=c;else drill(c);continue}
+ const w={};
  l.replace(/([A-Z])\s*=?\s*([-+]?\d*\.?\d+)/g,(_,k,v)=>{v=+v;if(k=='G'){if(v<=3)m=v;if(v==90)abs=1;if(v==91)abs=0}else w[k]=v});
  if(w.F)f=w.F;if(!('X'in w||'Y'in w||'Z'in w))continue;
  const n={};for(const a of'xyz'){const k=a.toUpperCase();n[a]=k in w?(abs?w[k]:p[a]+w[k]):p[a]}
@@ -55,7 +76,7 @@ for(const raw of t.split(/\r?\n/)){const l=raw.replace(/\(.*?\)|;.*/g,'').toUppe
   if(cw){if(sw>=0)sw-=2*Math.PI}else if(sw<=0)sw+=2*Math.PI;
   const k=Math.min(90,Math.max(6,Math.ceil(Math.abs(sw)*r/0.5)));let q=p;
   for(let i=1;i<=k;i++){const a=a0+sw*i/k,z={x:cx+r*Math.cos(a),y:cy+r*Math.sin(a),z:p.z+(n.z-p.z)*i/k};out.push({a:q,b:z,r:0,f});q=z}
- }else out.push({a:p,b:n,r:m==0,f});p=n}return out}
+ }else out.push({a:p,b:n,r:m==0,f});p=n;if(mc)drill(mc)}return out}
 function drawG(){const cv=$('gc');const[x,W,H]=fit(cv);x.clearRect(0,0,W,H);if(!segs.length)return;
  const v=$('view').value.toLowerCase(),A=v[0],B=v[1];let mn=[1e9,1e9],mx=[-1e9,-1e9];
  segs.forEach(s=>[s.a,s.b].forEach(P=>{mn=[Math.min(mn[0],P[A]),Math.min(mn[1],P[B])];mx=[Math.max(mx[0],P[A]),Math.max(mx[1],P[B])]}));
@@ -68,28 +89,79 @@ function statsG(){let fl=0,rl=0,t=0;segs.forEach(s=>{const d=Math.hypot(s.b.x-s.
 function runG(){segs=parse($('code').value);statsG();drawG()}
 $('draw').onclick=runG;$('pos').oninput=drawG;$('view').onchange=drawG;readFile($('gf'),t=>{$('code').value=t;runG()});
 let tm;$('play').onclick=()=>{clearInterval(tm);$('pos').value=0;tm=setInterval(()=>{const p=+$('pos').value+4;$('pos').value=p;drawG();if(p>=1000)clearInterval(tm)},30)};
-$('code').value='; пример\nG90 G0 X0 Y0 Z5\nG1 Z-2 F300\nG1 X40 F800\nG3 X60 Y20 CR=20\nG1 Y50\nG2 X40 Y70 I-20 J0\nG1 X0\nG1 Y0\nG0 Z5';
+$('code').value='; пример\nG90 G0 X0 Y0 Z5\nG1 Z-2 F300\nG1 X40 F800\nG3 X60 Y20 CR=20\nG1 Y50\nG3 X40 Y70 I-20 J0\nG1 X0\nG1 Y0\nG0 Z5\n; пробиване с MCALL CYCLE81\nMCALL CYCLE81(5,0,2,-15)\nG0 X20 Y35\nX50 Y45\nMCALL\nG0 Z50';
 
 /* Trace: CSV с време + сигнали */
 let tr=null;const pal=['#f2b705','#4fb3ff','#ff6b5e','#6ad49b','#c792ea','#ff9f43'];
-readFile($('tf'),t=>{const L=t.trim().split(/\r?\n/),sep=L[0].includes(';')?';':L[0].includes('\t')?'\t':',';
- const hd=L[0].split(sep),rows=L.slice(1).map(r=>r.split(sep).map(v=>parseFloat(v.replace(',','.'))));tr={hd,rows,on:hd.map((_,i)=>i>0&&i<4)};
+/* XML парсер, пренесен от eliasrhoden/Trace-Tools (MIT License, (c) 2023 Elias Rhoden) */
+function parseXML(t){const d=new DOMParser().parseFromString(t,'text/xml'),meta={};
+ d.querySelectorAll('traceDisplaySetup signals > *').forEach(s=>meta[s.getAttribute('key')]=s.getAttribute('description')||s.getAttribute('name'));
+ const keys=[...d.querySelectorAll('dataFrame dataSignal')].map(s=>s.getAttribute('key'));
+ if(!keys.length)throw new Error('Няма dataSignal: файлът не е trace от Sinumerik Operate.');
+ return{hd:['t [s]',...keys.map(k=>meta[k]||k)],rows:[...d.querySelectorAll('dataFrame rec')].map(r=>[+r.getAttribute('time'),...keys.map((_,i)=>{const v=r.getAttribute('f'+(i+1));return v==null?NaN:+v})])}}
+readFile($('tf'),t=>{let hd,rows;try{if(t.trimStart()[0]=='<')({hd,rows}=parseXML(t));else{const L=t.trim().split(/\r?\n/),sep=L[0].includes(';')?';':L[0].includes('\t')?'\t':',';
+ hd=L[0].split(sep);rows=L.slice(1).map(r=>r.split(sep).map(v=>parseFloat(v.replace(',','.'))))}}catch(e){$('ts').textContent=e.message;return}tr={hd,rows,on:hd.map((_,i)=>i>0&&i<4)};
  $('cols').innerHTML=hd.slice(1).map((h,i)=>`<label class="ck"><input type="checkbox" data-i="${i+1}" ${tr.on[i+1]?'checked':''}>${h}</label>`).join('');
  $('cols').querySelectorAll('input').forEach(c=>c.onchange=()=>{tr.on[c.dataset.i]=c.checked;drawT()});drawT()});
 function drawT(){if(!tr)return;const[x,W,H]=fit($('tc'));x.clearRect(0,0,W,H);const R=tr.rows,t0=R[0][0],t1=R[R.length-1][0];let out=[];
  tr.hd.forEach((h,i)=>{if(!i||!tr.on[i])return;const vs=R.map(r=>r[i]).filter(isFinite),lo=Math.min(...vs),hi=Math.max(...vs);
-  x.strokeStyle=pal[i%pal.length];x.beginPath();R.forEach((r,k)=>{const px=10+(r[0]-t0)/(t1-t0||1)*(W-20),py=H-10-(r[i]-lo)/(hi-lo||1)*(H-20);k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+  x.strokeStyle=pal[i%pal.length];x.beginPath();let mv=1;R.forEach(r=>{if(!isFinite(r[i])){mv=1;return}const px=10+(r[0]-t0)/(t1-t0||1)*(W-20),py=H-10-(r[i]-lo)/(hi-lo||1)*(H-20);mv?x.moveTo(px,py):x.lineTo(px,py);mv=0});x.stroke();
   out.push(`${h}: min ${lo.toFixed(3)}  max ${hi.toFixed(3)}  avg ${(vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(3)}`)});
  $('ts').textContent=`${R.length} точки, ${(t1-t0).toFixed(3)} s\n`+out.join('\n')+'\nВсеки сигнал е мащабиран отделно.'}
 
-/* Поддръжка: оценка по правила (вибрации по зоните на ISO 10816) */
-function maint(){const h=+$('h').value,iv=+$('iv').value||1,l=+$('l').value,v=+$('v').value,c=+$('c').value;
- const sv=v<1.8?0:v<4.5?.3:v<11.2?.75:1,sh=Math.min(1,h/iv),sl=Math.max(0,(l-60)/40),sc=Math.max(0,(c-45)/30);
- const r=Math.round(100*Math.min(1,.4*sv+.3*sh+.15*sl+.15*sc));const m=[];
- if(sv>=.75)m.push('Вибрациите са в лоша зона: провери лагерите и балансировката на инструмента.');else if(sv)m.push('Вибрациите са допустими, но следи тенденцията.');
- if(sh>=1)m.push('Интервалът на обслужване е изтекъл.');else m.push(`Остават ${Math.round(iv-h)} h до обслужване.`);
- if(c>65)m.push('Лагерите са горещи: провери смазването и охлаждането.');if(l>85)m.push('Шпинделът работи дълго над 85 %: намали режимите.');
- $('risk').textContent=r+' %';$('risk').style.color=r<35?'#6ad49b':r<65?css('--ac'):css('--rp');$('ms').textContent='Риск от повреда (ориентировъчно, не е ML модел)\n'+m.join('\n')}
-document.querySelectorAll('#m input').forEach(i=>i.oninput=maint);maint();
-function redraw(){drawG();drawT()}addEventListener('resize',redraw);runG();
+/* Поддръжка: режимите на отказ от набора AI4I 2020, ползван в cnc-maintenance-predictor */
+function maint(){const ty=+$('ty').value,dT=$('tp').value-$('ta').value,n=+$('n').value,q=+$('q').value,tw=+$('tw').value,P=q*n*2*Math.PI/60,o=tw*q;
+ const f=[['Износване на инструмента (TWF)',tw>=200,`${tw} min, смяна при 200–240 min`],
+ ['Отвеждане на топлина (HDF)',dT<8.6&&n<1380,`ΔT ${dT.toFixed(1)} K (под 8,6 K) и ${n} rpm (под 1380) дават отказ`],
+ ['Мощност (PWF)',P<3500||P>9000,`${Math.round(P)} W, допустимо 3500–9000 W`],
+ ['Претоварване (OSF)',o>ty,`${Math.round(o)} min·Nm, граница ${ty}`]];
+ const k=f.filter(x=>x[1]).length;$('risk').textContent=k?`${k} риск${k>1?'а':''}`:'Без риск';$('risk').style.color=k?css('--rp'):'#6ad49b';
+ $('ms').textContent=f.map(x=>(x[1]?'✖ ':'✔ ')+x[0]+'\n   '+x[2]).join('\n')+'\n\nПравила от набора AI4I 2020 (синтетични данни за фреза).'}
+document.querySelectorAll('#m input,#m select').forEach(i=>i.oninput=maint);maint();
+async function cam(btn,v,done){if(v.srcObject){const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+ v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;v.style.display='none';btn.textContent=btn.dataset.l;done(c);return}
+ try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:1920}});v.style.display='block';await v.play();btn.dataset.l=btn.textContent;btn.textContent='Снимай сега'}
+ catch(e){$('ao').textContent='Няма достъп до камерата: разреши я в Настройки → Приложения → CNC Toolkit.'}}
+const AL={3000:['Аварийно спиране','Освободи бутона АВАРИЯ, провери предпазните врати, после RESET.'],
+2000:['PLC не отговаря (sign-of-life)','Провери PLC (STOP/RUN, батерия). Рестартирай машината; ако остане, сервиз.'],
+10208:['Продължи програмата с NC START','Информативна. Натисни NC START.'],
+10630:['Ос достига работната граница','Провери G25/G26 и нулевите точки. Изведи оста ръчно в обратна посока.'],
+10720:['Програмираната точка е зад софтуерния краен изключвател','Провери нулата (G54…), корекциите на инструмента и координатите в посочения блок.'],
+10870:['Не е зададена напречна ос за постоянна скорост на рязане','При G96 задай напречната ос (SCC[X]) или провери машинните данни.'],
+12080:['Синтактична грешка в блока','Отвори посочения блок и поправи записа.'],
+12550:['Името не е дефинирано или опцията липсва','Провери изписването на командата/променливата или дали опцията е активна.'],
+14011:['Програмата не съществува или се редактира','Провери името на подпрограмата и пътя; затвори редактора.'],
+17020:['Недопустим индекс на масив','Провери индекса на променливата в блока.'],
+21612:['Разрешението на регулатора е отнето при движение','Провери вратите, аварията и задвижванията. RESET и рестарт.'],
+25000:['Хардуерна грешка на енкодера','Провери кабела и куплунга на енкодера. При повторение: сервиз.'],
+25040:['Наблюдение при престой','Оста се отмества в покой: провери спирачката, натоварването и енкодера.'],
+25050:['Наблюдение на контура','Оста не следва зададеното: тежко рязане, заклинване или задвижване. Намали подаването, провери механиката.'],
+25080:['Наблюдение на позиционирането','Оста не стига позицията навреме: провери механиката и смазването.'],
+61000:['Няма активна корекция на инструмента','Програмирай T… D… преди цикъла.'],
+61001:['Стъпката на резбата е грешна','Провери параметъра за стъпка в цикъла.'],
+61101:['Равнината на референция е грешна','Провери RFP/SDIS/DP в цикъла.'],
+61445:['Провери ъгъла на държача','В корекцията на инструмента: за позиции на режещия ръб 1–4 ъгълът е от 90° до под 180°, за 5–8 е над 0° и под 90°.'],
+61446:['Провери ъгъла на пластината и задния ъгъл','Въведи ъгъла на пластината и задния ъгъл в корекцията на инструмента.'],
+61501:['Симулацията е активна','Нулирай симулацията, RESET и рестартирай програмата.']};
+let my={};try{my=JSON.parse(localStorage.al||'{}')}catch(e){}
+function al(n){n=+n;const a=my[n]||AL[n];if(a)return`${n}: ${a[0]}\nРешение: ${a[1]}`;
+ if(n>=700000&&n<710000)return`${n}: PLC аларма на производителя на машината. Текстът и решението са в документацията ѝ. Добави я отдолу.`;
+ return`${n}: няма я в базата. Натисни Help на пулта за текста и я добави отдолу.`}
+$('ag').onclick=()=>$('ao').textContent=al($('an').value);
+$('asave').onclick=()=>{const[n,t,s]=$('aadd').value.split(';').map(x=>x.trim());if(!+n||!t)return;my[+n]=[t,s||''];try{localStorage.al=JSON.stringify(my)}catch(e){}$('ao').textContent='Запазена.\n'+al(n);$('aadd').value=''};
+function ocr(c){$('ao').textContent='Разпознавам текста…';const go=()=>Tesseract.recognize(c,'eng').then(r=>{const ns=[...new Set(r.data.text.match(/\b\d{4,6}\b/g)||[])];
+ $('ao').textContent=ns.length?ns.map(al).join('\n\n'):'Не открих номер на аларма. Снимай по-отблизо, без отблясъци.'}).catch(()=>$('ao').textContent='Разпознаването не успя: провери интернета.');
+ if(window.Tesseract)go();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=go;s.onerror=()=>$('ao').textContent='Няма интернет за разпознаване. Въведи номера ръчно.';document.head.appendChild(s)}}
+$('cam1').onclick=()=>cam($('cam1'),$('v1'),ocr);
+$('cam2').onclick=()=>cam($('cam2'),$('v2'),c=>{$('ph').src=c.toDataURL('image/jpeg',.8);$('ph').style.display='block'});
+function tol(t){t=(t||'0').replace(/,/g,'.');if(t.includes('±'))return 0;const[u,l]=t.split('/').map(Number);return((u||0)+(l||0))/2}
+function part(){const S=$('seg').value.trim().split(/\n/).map(l=>l.split(';')).filter(a=>a.length>=2).map(a=>({d:+a[0].replace(',','.')+tol(a[2]),L:+a[1].replace(',','.'),t:(a[2]||'').trim()}));if(!S.length)return;
+ const[x,W,H]=fit($('dc'));x.clearRect(0,0,W,H);const tl=S.reduce((s,a)=>s+a.L,0),dm=Math.max(...S.map(a=>a.d)),k=Math.min((W-40)/tl,(H-20)/dm),cy=H/2;let z=20;
+ x.strokeStyle=css('--ac');x.lineWidth=1.5;S.forEach(a=>{const r=a.d/2*k,w=a.L*k;x.beginPath();x.moveTo(z,cy-r);x.lineTo(z+w,cy-r);x.moveTo(z,cy+r);x.lineTo(z+w,cy+r);x.stroke();
+ [z,z+w].forEach(px=>{x.beginPath();x.ellipse(px,cy,r*.3,r,0,0,7);x.stroke()});z+=w});
+ let g=`; CNC Toolkit - вал, довършване\n; ${S.map(a=>'D'+a.d.toFixed(3)+(a.t?' ('+a.t+')':'')+' L'+a.L).join(', ')}\nG18 G90 G95 DIAMON\nT1 D1\nG96 S${$('vc').value} LIMS=3000 M4\nG0 X${(dm+4).toFixed(1)} Z2\nG1 Z0 F${$('fz').value}\nG1 X-1.6\nG0 Z2\nG42 G0 X${S[S.length-1].d.toFixed(3)}\n`;
+ z=0;for(let i=S.length-1;i>=0;i--){g+=`G1 X${S[i].d.toFixed(3)}\n`;z-=S[i].L;g+=`G1 Z${z.toFixed(3)}\n`}
+ g+=`G1 X${(dm+4).toFixed(1)}\nG40 G0 X200 Z100\nM5\nM30\n`;$('dg').value=g}
+$('mk').onclick=part;
+function redraw(){part();drawG();drawT()}addEventListener('resize',redraw);runG();
 </script></body></html>

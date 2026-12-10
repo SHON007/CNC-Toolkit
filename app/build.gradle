@@ -1,4 +1,5 @@
 plugins{id 'com.android.application'}
 android{namespace 'bg.cnctoolkit';compileSdk 34
 defaultConfig{applicationId "bg.cnctoolkit";minSdk 26;targetSdk 34;versionCode 1;versionName "1.0"}
+signingConfigs{debug{storeFile file('cnc.keystore');storePassword 'cnctoolkit';keyAlias 'cnc';keyPassword 'cnctoolkit'}}
 compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}
