@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   calculateFeedsAndSpeeds,
   auditGcode,
@@ -14,13 +14,15 @@ import {
   type ComponentCategory,
   type ComponentRepairRecord,
   type MaintenanceTask,
+  loadFromStorage,
+  saveToStorage,
 } from "../core";
 
 type ActiveTab = "technician" | "maintenance" | "repairs" | "gcode";
 
 export const ToolkitPanel: React.FC = () => {
   const [activeTab, setActiveTab] = useState<ActiveTab>("technician");
-  const [machineKind, setMachineKind] = useState<MachineKind>("mill");
+  const [machineKind, setMachineKind] = useState<MachineKind>(() => loadFromStorage<MachineKind>("cnc_toolkit_machine_kind", "mill"));
   const [controlFamily, setControlFamily] = useState("Heidenhain TNC / iTNC / PILOT");
   const [symptomInput, setSymptomInput] = useState("280-03E8");
   const [aiReport, setAiReport] = useState(
@@ -28,40 +30,44 @@ export const ToolkitPanel: React.FC = () => {
   );
 
   // Превантивна поддръжка (списък със задачи по машина)
-  const [machineHours, setMachineHours] = useState(1420);
-  const [tasks, setTasks] = useState<MaintenanceTask[]>([
-    {
-      id: "t-1",
-      machineId: "M-01",
-      title: "Проверка на шпиндел, лагери и охлаждане",
-      intervalHours: 250,
-      lastRunHours: 1200,
-      notes: "Архивирай параметрите на управлението",
-    },
-    {
-      id: "t-2",
-      machineId: "M-01",
-      title: "Филтри, хидравлика/диелектрик и направляващи",
-      intervalHours: 500,
-      lastRunHours: 1100,
-    },
-  ]);
+  const [machineHours, setMachineHours] = useState<number>(() => loadFromStorage<number>("cnc_toolkit_machine_hours", 1420));
+  const [tasks, setTasks] = useState<MaintenanceTask[]>(() =>
+    loadFromStorage<MaintenanceTask[]>("cnc_toolkit_maint_tasks", [
+      {
+        id: "t-1",
+        machineId: "M-01",
+        title: "Проверка на шпиндел, лагери и охлаждане",
+        intervalHours: 250,
+        lastRunHours: 1200,
+        notes: "Архивирай параметрите на управлението",
+      },
+      {
+        id: "t-2",
+        machineId: "M-01",
+        title: "Филтри, хидравлика/диелектрик и направляващи",
+        intervalHours: 500,
+        lastRunHours: 1100,
+      },
+    ])
+  );
   const [newTaskTitle, setNewTaskTitle] = useState("");
   const [newTaskInterval, setNewTaskInterval] = useState(250);
 
   // Ремонт на компоненти
-  const [repairs, setRepairs] = useState<ComponentRepairRecord[]>([
-    {
-      id: "r-1",
-      machineName: "Фреза / Център #1",
-      controlModel: "Heidenhain",
-      category: "spindle-drive",
-      symptom: "Прегряване на шпинделен модул при натоварване",
-      status: "inspection",
-      estimatedCost: 450,
-      updatedAt: new Date().toISOString().slice(0, 10),
-    },
-  ]);
+  const [repairs, setRepairs] = useState<ComponentRepairRecord[]>(() =>
+    loadFromStorage<ComponentRepairRecord[]>("cnc_toolkit_repairs", [
+      {
+        id: "r-1",
+        machineName: "Фреза / Център #1",
+        controlModel: "Heidenhain",
+        category: "spindle-drive",
+        symptom: "Прегряване на шпинделен модул при натоварване",
+        status: "inspection",
+        estimatedCost: 450,
+        updatedAt: new Date().toISOString().slice(0, 10),
+      },
+    ])
+  );
   const [repairMachine, setRepairMachine] = useState("CNC Машина #1");
   const [repairCategory, setRepairCategory] = useState<ComponentCategory>("servo-amplifier");
   const [repairSymptom, setRepairSymptom] = useState("");
@@ -72,8 +78,15 @@ export const ToolkitPanel: React.FC = () => {
   const [flutes, setFlutes] = useState(4);
   const [cuttingSpeedMMin, setCuttingSpeedMMin] = useState(120);
   const [feedPerToothMm, setFeedPerToothMm] = useState(0.05);
-  const [gcodeText, setGcodeText] = useState("G21 G90\nG0 Z50\nM30");
+  const [gcodeText, setGcodeText] = useState<string>(() => loadFromStorage<string>("cnc_toolkit_gcode", "G21 G90\nG0 Z50\nM30"));
   const [statusMsg, setStatusMsg] = useState("");
+
+
+  useEffect(() => { saveToStorage("cnc_toolkit_machine_kind", machineKind); }, [machineKind]);
+  useEffect(() => { saveToStorage("cnc_toolkit_machine_hours", machineHours); }, [machineHours]);
+  useEffect(() => { saveToStorage("cnc_toolkit_maint_tasks", tasks); }, [tasks]);
+  useEffect(() => { saveToStorage("cnc_toolkit_repairs", repairs); }, [repairs]);
+  useEffect(() => { saveToStorage("cnc_toolkit_gcode", gcodeText); }, [gcodeText]);
 
   const activeProfile = useMemo(() => getMachineProfile(machineKind), [machineKind]);
   const diagnostics = useMemo(() => buildDiagnosticChecklist(symptomInput), [symptomInput]);

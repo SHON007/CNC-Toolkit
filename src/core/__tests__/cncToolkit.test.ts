@@ -6,6 +6,7 @@ import {
   getMachineProfile,
   analyzeAndRepairProgram,
   summarizeRepairs,
+  loadFromStorage,
 } from "../index";
 
 const fsResult = calculateFeedsAndSpeeds({
@@ -51,5 +52,7 @@ const summary = summarizeRepairs([
 assert.equal(summary.total, 1);
 assert.equal(summary.activeIssues, 1);
 assert.equal(summary.totalEstimatedCost, 300);
+
+assert.deepEqual(loadFromStorage("non_existent_key_test", { ok: true }), { ok: true });
 
 console.log("All CNC-Toolkit core unit tests passed.");
