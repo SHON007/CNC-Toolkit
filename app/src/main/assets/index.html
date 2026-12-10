@@ -26,13 +26,14 @@ label{display:block;margin:10px 0 4px;color:var(--mu);font-size:14px}
 <input type="range" id="pos" min="0" max="1000" value="1000">
 <canvas id="gc"></canvas><div class="st" id="gs"></div></section>
 <section id="t"><input type="file" id="tf"><div class="row" id="cols"></div><canvas id="tc"></canvas>
-<div class="st" id="ts">Зареди CSV, изнесен от Sinumerik Trace. Първата колона е времето.</div></section>
+<div class="st" id="ts">Зареди XML трейс от Sinumerik Operate (Диагностика → Trace) или CSV с време в първата колона.</div></section>
 <section id="m">
-<label>Часове на шпиндела от последното обслужване</label><input id="h" type="number" value="1200">
-<label>Интервал на обслужване, часове</label><input id="iv" type="number" value="2000">
-<label>Средно натоварване на шпиндела, %</label><input id="l" type="number" value="65">
-<label>Вибрации, mm/s RMS</label><input id="v" type="number" step="0.1" value="2.5">
-<label>Температура на лагерите, °C</label><input id="c" type="number" value="48">
+<label>Тип детайл (качество)</label><select id="ty"><option value="11000">L, ниско</option><option value="12000">M, средно</option><option value="13000">H, високо</option></select>
+<label>Температура на въздуха, °C</label><input id="ta" type="number" value="27">
+<label>Температура на процеса, °C</label><input id="tp" type="number" value="37">
+<label>Обороти, rpm</label><input id="n" type="number" value="1500">
+<label>Въртящ момент, Nm</label><input id="q" type="number" value="40">
+<label>Износване на инструмента, min</label><input id="tw" type="number" value="100">
 <div id="risk"></div><div class="st" id="ms"></div></section>
 <script>
 const $=id=>document.getElementById(id);
@@ -68,28 +69,34 @@ function statsG(){let fl=0,rl=0,t=0;segs.forEach(s=>{const d=Math.hypot(s.b.x-s.
 function runG(){segs=parse($('code').value);statsG();drawG()}
 $('draw').onclick=runG;$('pos').oninput=drawG;$('view').onchange=drawG;readFile($('gf'),t=>{$('code').value=t;runG()});
 let tm;$('play').onclick=()=>{clearInterval(tm);$('pos').value=0;tm=setInterval(()=>{const p=+$('pos').value+4;$('pos').value=p;drawG();if(p>=1000)clearInterval(tm)},30)};
-$('code').value='; пример\nG90 G0 X0 Y0 Z5\nG1 Z-2 F300\nG1 X40 F800\nG3 X60 Y20 CR=20\nG1 Y50\nG2 X40 Y70 I-20 J0\nG1 X0\nG1 Y0\nG0 Z5';
+$('code').value='; пример\nG90 G0 X0 Y0 Z5\nG1 Z-2 F300\nG1 X40 F800\nG3 X60 Y20 CR=20\nG1 Y50\nG3 X40 Y70 I-20 J0\nG1 X0\nG1 Y0\nG0 Z5';
 
 /* Trace: CSV с време + сигнали */
 let tr=null;const pal=['#f2b705','#4fb3ff','#ff6b5e','#6ad49b','#c792ea','#ff9f43'];
-readFile($('tf'),t=>{const L=t.trim().split(/\r?\n/),sep=L[0].includes(';')?';':L[0].includes('\t')?'\t':',';
- const hd=L[0].split(sep),rows=L.slice(1).map(r=>r.split(sep).map(v=>parseFloat(v.replace(',','.'))));tr={hd,rows,on:hd.map((_,i)=>i>0&&i<4)};
+/* XML парсер, пренесен от eliasrhoden/Trace-Tools (MIT License, (c) 2023 Elias Rhoden) */
+function parseXML(t){const d=new DOMParser().parseFromString(t,'text/xml'),meta={};
+ d.querySelectorAll('traceDisplaySetup signals > *').forEach(s=>meta[s.getAttribute('key')]=s.getAttribute('description')||s.getAttribute('name'));
+ const keys=[...d.querySelectorAll('dataFrame dataSignal')].map(s=>s.getAttribute('key'));
+ if(!keys.length)throw new Error('Няма dataSignal: файлът не е trace от Sinumerik Operate.');
+ return{hd:['t [s]',...keys.map(k=>meta[k]||k)],rows:[...d.querySelectorAll('dataFrame rec')].map(r=>[+r.getAttribute('time'),...keys.map((_,i)=>{const v=r.getAttribute('f'+(i+1));return v==null?NaN:+v})])}}
+readFile($('tf'),t=>{let hd,rows;try{if(t.trimStart()[0]=='<')({hd,rows}=parseXML(t));else{const L=t.trim().split(/\r?\n/),sep=L[0].includes(';')?';':L[0].includes('\t')?'\t':',';
+ hd=L[0].split(sep);rows=L.slice(1).map(r=>r.split(sep).map(v=>parseFloat(v.replace(',','.'))))}}catch(e){$('ts').textContent=e.message;return}tr={hd,rows,on:hd.map((_,i)=>i>0&&i<4)};
  $('cols').innerHTML=hd.slice(1).map((h,i)=>`<label class="ck"><input type="checkbox" data-i="${i+1}" ${tr.on[i+1]?'checked':''}>${h}</label>`).join('');
  $('cols').querySelectorAll('input').forEach(c=>c.onchange=()=>{tr.on[c.dataset.i]=c.checked;drawT()});drawT()});
 function drawT(){if(!tr)return;const[x,W,H]=fit($('tc'));x.clearRect(0,0,W,H);const R=tr.rows,t0=R[0][0],t1=R[R.length-1][0];let out=[];
  tr.hd.forEach((h,i)=>{if(!i||!tr.on[i])return;const vs=R.map(r=>r[i]).filter(isFinite),lo=Math.min(...vs),hi=Math.max(...vs);
-  x.strokeStyle=pal[i%pal.length];x.beginPath();R.forEach((r,k)=>{const px=10+(r[0]-t0)/(t1-t0||1)*(W-20),py=H-10-(r[i]-lo)/(hi-lo||1)*(H-20);k?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+  x.strokeStyle=pal[i%pal.length];x.beginPath();let mv=1;R.forEach(r=>{if(!isFinite(r[i])){mv=1;return}const px=10+(r[0]-t0)/(t1-t0||1)*(W-20),py=H-10-(r[i]-lo)/(hi-lo||1)*(H-20);mv?x.moveTo(px,py):x.lineTo(px,py);mv=0});x.stroke();
   out.push(`${h}: min ${lo.toFixed(3)}  max ${hi.toFixed(3)}  avg ${(vs.reduce((a,b)=>a+b,0)/vs.length).toFixed(3)}`)});
  $('ts').textContent=`${R.length} точки, ${(t1-t0).toFixed(3)} s\n`+out.join('\n')+'\nВсеки сигнал е мащабиран отделно.'}
 
-/* Поддръжка: оценка по правила (вибрации по зоните на ISO 10816) */
-function maint(){const h=+$('h').value,iv=+$('iv').value||1,l=+$('l').value,v=+$('v').value,c=+$('c').value;
- const sv=v<1.8?0:v<4.5?.3:v<11.2?.75:1,sh=Math.min(1,h/iv),sl=Math.max(0,(l-60)/40),sc=Math.max(0,(c-45)/30);
- const r=Math.round(100*Math.min(1,.4*sv+.3*sh+.15*sl+.15*sc));const m=[];
- if(sv>=.75)m.push('Вибрациите са в лоша зона: провери лагерите и балансировката на инструмента.');else if(sv)m.push('Вибрациите са допустими, но следи тенденцията.');
- if(sh>=1)m.push('Интервалът на обслужване е изтекъл.');else m.push(`Остават ${Math.round(iv-h)} h до обслужване.`);
- if(c>65)m.push('Лагерите са горещи: провери смазването и охлаждането.');if(l>85)m.push('Шпинделът работи дълго над 85 %: намали режимите.');
- $('risk').textContent=r+' %';$('risk').style.color=r<35?'#6ad49b':r<65?css('--ac'):css('--rp');$('ms').textContent='Риск от повреда (ориентировъчно, не е ML модел)\n'+m.join('\n')}
-document.querySelectorAll('#m input').forEach(i=>i.oninput=maint);maint();
+/* Поддръжка: режимите на отказ от набора AI4I 2020, ползван в cnc-maintenance-predictor */
+function maint(){const ty=+$('ty').value,dT=$('tp').value-$('ta').value,n=+$('n').value,q=+$('q').value,tw=+$('tw').value,P=q*n*2*Math.PI/60,o=tw*q;
+ const f=[['Износване на инструмента (TWF)',tw>=200,`${tw} min, смяна при 200–240 min`],
+ ['Отвеждане на топлина (HDF)',dT<8.6&&n<1380,`ΔT ${dT.toFixed(1)} K (под 8,6 K) и ${n} rpm (под 1380) дават отказ`],
+ ['Мощност (PWF)',P<3500||P>9000,`${Math.round(P)} W, допустимо 3500–9000 W`],
+ ['Претоварване (OSF)',o>ty,`${Math.round(o)} min·Nm, граница ${ty}`]];
+ const k=f.filter(x=>x[1]).length;$('risk').textContent=k?`${k} риск${k>1?'а':''}`:'Без риск';$('risk').style.color=k?css('--rp'):'#6ad49b';
+ $('ms').textContent=f.map(x=>(x[1]?'✖ ':'✔ ')+x[0]+'\n   '+x[2]).join('\n')+'\n\nПравила от набора AI4I 2020 (синтетични данни за фреза).'}
+document.querySelectorAll('#m input,#m select').forEach(i=>i.oninput=maint);maint();
 function redraw(){drawG();drawT()}addEventListener('resize',redraw);runG();
 </script></body></html>
