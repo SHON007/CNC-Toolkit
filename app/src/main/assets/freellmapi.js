@@ -3,8 +3,8 @@
 var orig=window.fetch.bind(window);
 function cfg(){return{
  provider:localStorage.getItem('cnc_provider')||'combo',
- base:(localStorage.getItem('cnc_fllm_base')||'http://127.0.0.1:3001/v1').replace(/\/$/,''),
- key:localStorage.getItem('cnc_fllm_key')||'freellmapi-key',
+ base:(localStorage.getItem('cnc_fllm_base')||'http://127.0.0.1:31415/v1').replace(/\/$/,''),
+ key:localStorage.getItem('cnc_fllm_key')||'freellmapl-cb63b5fe6ca2ddb030897bda35f89ccde1eac27e9c9ad1fb',
  mode:localStorage.getItem('cnc_fllm_mode')||'auto'
 };}
 async function geminiModel(k){
@@ -42,6 +42,18 @@ window.fetch=async function(url,opts){
  if(c.provider==='combo'){try{return await viaFree(c,text,images);}catch(e){}}
  var model=await geminiModel(gkey);
  return orig(url.replace(/models\/[^:/?]+/,'models/'+model),opts);
+};
+window.__cncGenerate = async function(model, prompt){
+ try{
+  var c=cfg();
+  var r=await orig(c.base+'/chat/completions',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+c.key},body:JSON.stringify({model:model,messages:[{role:'user',content:prompt}]})});
+  if(!r.ok)throw new Error('FreeLLMAPI '+r.status);
+  var j=await r.json();
+  var t=(j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content)||'';
+  return t||'';
+ }catch(e){
+  throw e;
+ }
 };
 function ui(){
  if(document.getElementById('cncAiBox'))return;

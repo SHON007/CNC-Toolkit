@@ -100,11 +100,11 @@
     <div class="card" style="margin-top:16px">
       <h2>FREELLMAPI НАСТРОЙКИ</h2>
       <div class="row">
-        <div class="col"><label>Base URL</label><input type="text" id="fllmBase" value="http://127.0.0.1:3001/v1"></div>
-        <div class="col"><label>Unified Key</label><input type="text" id="fllmKey" value="freellmapi-key"></div>
+        <div class="col"><label>Base URL</label><input type="text" id="fllmBase" value="http://127.0.0.1:31415/v1"></div>
+        <div class="col"><label>Unified Key</label><input type="text" id="fllmKey" value="freellmapl-cb63b5fe6ca2ddb030897bda35f89ccde1eac27e9c9ad1fb"></div>
       </div>
       <button onclick="saveFllm()" style="margin-top:8px;padding:8px 16px;border:1px solid #ccc;background:#fff;border-radius:6px;cursor:pointer">Запиши настройки</button>
-      <small>Същият телефон: 127.0.0.1:3001. PC в мрежата: http://IP:3001/v1</small>
+      <small>Същият телефон: 127.0.0.1:31415. PC в мрежата: http://IP:31415/v1</small>
     </div>
     <div id="status" style="font-size:12px;color:#666;margin-top:8px"></div>
     <div id="result"></div>
@@ -147,7 +147,7 @@ document.getElementById('analyzeBtn').addEventListener('click',async()=>{
   };
   status.textContent='Изпращане на анализ...';
   try{
-    const base=localStorage.getItem('cnc_fllm_base')||'http://127.0.0.1:3001/v1';
+    const base=localStorage.getItem('cnc_fllm_base')||'http://127.0.0.1:31415/v1';
     const key=localStorage.getItem('cnc_fllm_key')||'freellmapi-key';
     const form=new FormData();
     form.append('json',new Blob([JSON.stringify(payload)],{type:'application/json'}));
