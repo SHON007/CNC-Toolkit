@@ -195,3 +195,17 @@ console.log('Next suite check passed.');
   if (!__htmlMat.includes("https://github.com/materializr-cad/materializr")) throw new Error("Missing Materializr URL");
   console.log("Materializr button checks passed.");
 })();
+
+// --- Sidemenu Device & Offline AI Checks ---
+(function(){
+  const __fsDev = require("node:fs");
+  const __pathDev = require("node:path");
+  const __htmlDev = __fsDev.readFileSync(__pathDev.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  if (!__htmlDev.includes("cnc-sidemenu-device-btn")) throw new Error("Missing sidemenu device button");
+  if (!__htmlDev.includes("cnc-bt-toggle-btn")) throw new Error("Missing Bluetooth toggle");
+  if (!__htmlDev.includes("cnc-wifi-toggle-btn")) throw new Error("Missing Wi-Fi toggle");
+  if (!__htmlDev.includes("cnc-qr-start-btn")) throw new Error("Missing QR camera button");
+  if (!__htmlDev.includes("cnc-ip-connect-btn")) throw new Error("Missing IP connection button");
+  if (!__htmlDev.includes("cnc-offline-ai-run-btn")) throw new Error("Missing Offline AI button");
+  console.log("Sidemenu device & Offline AI checks passed.");
+})();

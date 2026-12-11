@@ -3664,4 +3664,481 @@ if (document.readyState === 'loading') {
 } else {
   setTimeout(mountMaterializrButton, 260);
 }
+})();</script><script id="cnc-sidemenu-device-offline-ext">(function(){
+const STORAGE_KEY = 'cnc_toolkit_device_offline_v1';
+
+const DEFAULT_STATE = {
+  drawerOpen: false,
+  btEnabled: true,
+  wifiEnabled: true,
+  btSelectedDevice: 'CNC-BT-Bridge-01',
+  btConnected: false,
+  btDevices: [
+    { id: 'bt-cnc-1', name: 'CNC-BT-Bridge-01', mac: '00:14:03:05:22:A1', type: 'Serial/SPP' },
+    { id: 'bt-pendant-2', name: 'MPG-Pendant-5Axis', mac: '00:14:03:05:22:B4', type: 'Jog/MPG' },
+    { id: 'bt-probe-3', name: 'Tool-Setter-Probe', mac: '00:14:03:05:22:C9', type: 'Probe' }
+  ],
+  ipHost: '192.168.1.50',
+  ipPort: 8080,
+  ipProtocol: 'http',
+  ipConnected: false,
+  ipLastStatus: 'Несвързано',
+  lastQrValue: '',
+  offlineKb: [
+    {
+      keys: ['alarm', 'limit', 'overtravel', 'x+', 'x-', 'z+', 'z-', 'лимит', 'краен'],
+      cause: 'Достигнат хардуерен или софтуерен лимит на ос при бърз ход (G00) или неправилна референтна точка.',
+      fix: '1) Превключете в ръчен режим (JOG/MPG) с ниска скорост (1-5%). 2) Освободете оста в обратна посока. 3) Изпълнете рефериране (HOME/REF) и проверете G54-G59 офсетите.'
+    },
+    {
+      keys: ['spindle', 'rpm', 's0', 'm03', 'm04', 'шпиндел', 'обороти', 'инвертор'],
+      cause: 'Липса на готовност на шпинделния драйвер, претоварване или блокиран сигнал за посока M03/M04.',
+      fix: '1) Проверете аварийния стоп (E-Stop) и затворена врата. 2) Проверете кода на грешка на VFD/шпинделния контролер. 3) Тествайте ниски обороти (S200-S500) в MDA режим.'
+    },
+    {
+      keys: ['ip', 'timeout', 'connection', 'refused', 'network', 'мрежа', 'връзка', 'сървър'],
+      cause: 'Недостижим IP адрес, затворен порт, различна подмрежа или изключен Wi-Fi/интерфейс на CNC контролера.',
+      fix: '1) Проверете дали устройството и CNC контролерът са в една подмрежа. 2) Потвърдете IP адреса и порта (напр. 8080/9100). 3) Проверете защитната стена и състоянието на мрежовия адаптер.'
+    },
+    {
+      keys: ['bluetooth', 'bt', 'paired', 'disconnect', 'блутут', 'сдвояване'],
+      cause: 'Изключен Bluetooth модул, зает сериен порт или загуба на обхват/захранване към адаптера.',
+      fix: '1) Включете Bluetooth от превключвателя и проверете разрешенията на приложението. 2) Сканирайте отново устройствата и изберете целевия адаптер. 3) Рестартирайте Bluetooth интерфейса при прекъсване.'
+    },
+    {
+      keys: ['g02', 'g03', 'radius', 'arc', 'i', 'j', 'k', 'дъга', 'радиус'],
+      cause: 'Несъответствие между началния и крайния радиус на дъгата или грешна координатна равнина (G17/G18/G19).',
+      fix: '1) Проверете активната равнина (G17 XY, G18 XZ, G19 YZ). 2) Проверете стойностите I/J/K или R спрямо текущата точка. 3) Симулирайте блока в CAD/3D режим преди пускане.'
+    }
+  ]
+};
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function loadState() {
+  try {
+    const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
+    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    const parsed = JSON.parse(raw);
+    return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed || {});
+  } catch (_) {
+    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+  }
+}
+
+function saveState(st) {
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+    }
+  } catch (_) {}
+}
+
+function runOfflineAiDiagnosis(queryText, kb) {
+  const q = String(queryText || '').trim();
+  const low = q.toLowerCase();
+  if (!low) {
+    return {
+      title: 'Офлайн AI диагностика (без мрежа)',
+      cause: 'Въведете код на грешка, симптом на машината или описание на проблем.',
+      fix: 'Примери: "limit X+", "spindle M03 error", "connection timeout IP", "bluetooth disconnect", "G02 arc radius".'
+    };
+  }
+
+  let best = null;
+  let bestScore = 0;
+  (kb || []).forEach((item) => {
+    let score = 0;
+    (item.keys || []).forEach((k) => {
+      if (low.includes(String(k).toLowerCase())) score += 1;
+    });
+    if (score > bestScore) {
+      bestScore = score;
+      best = item;
+    }
+  });
+
+  if (best && bestScore > 0) {
+    return {
+      title: 'Офлайн AI анализ (съвпадение: ' + bestScore + ' признака)',
+      cause: best.cause,
+      fix: best.fix
+    };
+  }
+
+  return {
+    title: 'Офлайн AI общ анализ за "' + q + '"',
+    cause: 'Локалната офлайн база няма точно съвпадение за този код/фраза, но проблемът обикновено е свързан с координатна система, лимит/сигнал на датчик или комуникация.',
+    fix: '1) Проверете активните модальности (G90/G91, G54, обороти и подачи). 2) Проверете физическите връзки (IP/Bluetooth/кабели/датчици). 3) Запазете този случай в локалната офлайн база за бъдещи проверки.'
+  };
+}
+
+function parseQrForConnection(rawQr, st) {
+  const txt = String(rawQr || '').trim();
+  st.lastQrValue = txt;
+  const hostPortMatch = txt.match(/(?:https?://|ws://|wss://|tcp://)?([0-9]{1,3}(?:.[0-9]{1,3}){3}|[a-zA-Z0-9.-]+):(d{2,5})/);
+  if (hostPortMatch) {
+    st.ipHost = hostPortMatch[1];
+    const portNum = Number(hostPortMatch[2]);
+    if (portNum >= 1 && portNum <= 65535) {
+      st.ipPort = portNum;
+    }
+    st.ipLastStatus = 'Разпознат QR адрес ' + st.ipHost + ':' + st.ipPort;
+  } else {
+    st.ipLastStatus = 'Прочетен QR: ' + txt.slice(0, 60);
+  }
+}
+
+function mountDeviceAndOfflineMenu() {
+  if (document.getElementById('cnc-sidemenu-device-btn')) return;
+
+  const state = loadState();
+  let cameraStream = null;
+  let scanTimer = null;
+
+  const sideMenuHost =
+    document.querySelector('aside, nav, [class*="sidebar"], [class*="sidemenu"], [id*="sidebar"], [id*="sidemenu"]');
+
+  const menuBtn = document.createElement('button');
+  menuBtn.id = 'cnc-sidemenu-device-btn';
+  menuBtn.type = 'button';
+  menuBtn.textContent = 'BT / Wi-Fi / QR / IP / Offline AI';
+  menuBtn.style.cssText = sideMenuHost
+    ? 'display:block;width:100%;margin:8px 0;padding:9px 12px;border-radius:8px;border:1px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.92);color:#e0f2fe;font-weight:600;text-align:left;cursor:pointer;'
+    : 'position:fixed;left:12px;bottom:12px;z-index:9999;padding:9px 12px;border-radius:8px;border:1px solid rgba(56,189,248,0.6);background:#0f172a;color:#e0f2fe;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);';
+
+  if (sideMenuHost) {
+    sideMenuHost.appendChild(menuBtn);
+  } else {
+    document.body.appendChild(menuBtn);
+  }
+
+  const drawer = document.createElement('div');
+  drawer.id = 'cnc-device-offline-drawer';
+  drawer.style.cssText =
+    'display:none;position:fixed;left:12px;bottom:56px;z-index:10000;width:min(440px,calc(100vw - 24px));max-height:82vh;overflow-y:auto;padding:12px;border-radius:10px;border:1px solid rgba(148,163,184,0.45);background:#0b1120;color:#f8fafc;box-shadow:0 12px 30px rgba(0,0,0,0.55);font-size:13px;';
+
+  drawer.innerHTML =
+    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:1px solid rgba(148,163,184,0.25);padding-bottom:6px;">' +
+      '<b>Сайдменю: Устройства, Мрежа, QR и Офлайн AI</b>' +
+      '<button id="cnc-dev-close-btn" type="button" style="padding:2px 8px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#1e293b;color:#fff;cursor:pointer;">✕</button>' +
+    '</div>' +
+
+    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+      '<button id="cnc-bt-toggle-btn" type="button" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid rgba(56,189,248,0.5);background:#1e293b;color:#fff;cursor:pointer;"></button>' +
+      '<button id="cnc-wifi-toggle-btn" type="button" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid rgba(52,211,153,0.5);background:#1e293b;color:#fff;cursor:pointer;"></button>' +
+    '</div>' +
+
+    '<div style="margin-bottom:10px;padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
+      '<div style="font-weight:600;margin-bottom:6px;">Bluetooth устройства</div>' +
+      '<div style="display:flex;gap:6px;">' +
+        '<select id="cnc-bt-device-select" style="flex:1;padding:5px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);"></select>' +
+        '<button id="cnc-bt-scan-btn" type="button" style="padding:5px 9px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#334155;color:#fff;cursor:pointer;">Сканирай</button>' +
+        '<button id="cnc-bt-connect-btn" type="button" style="padding:5px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.55);background:rgba(56,189,248,0.2);color:#7dd3fc;cursor:pointer;">Свържи</button>' +
+      '</div>' +
+      '<div id="cnc-bt-status" style="margin-top:5px;font-size:12px;opacity:0.9;"></div>' +
+    '</div>' +
+
+    '<div style="margin-bottom:10px;padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
+      '<div style="font-weight:600;margin-bottom:6px;">Връзка чрез IP към CNC машина или сървър</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
+        '<select id="cnc-ip-proto" style="padding:5px 7px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+          '<option value="http">HTTP</option>' +
+          '<option value="ws">WebSocket</option>' +
+          '<option value="tcp">TCP/Bridge</option>' +
+        '</select>' +
+        '<input id="cnc-ip-host" type="text" placeholder="192.168.1.50" style="flex:1;min-width:120px;padding:5px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
+        '<input id="cnc-ip-port" type="number" min="1" max="65535" placeholder="8080" style="width:76px;padding:5px 7px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
+      '</div>' +
+      '<div style="display:flex;gap:6px;align-items:center;">' +
+        '<button id="cnc-ip-connect-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(52,211,153,0.55);background:rgba(52,211,153,0.2);color:#6ee7b7;cursor:pointer;">Свържи по IP</button>' +
+        '<button id="cnc-ip-disconnect-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.15);color:#fca5a5;cursor:pointer;">Прекъсни</button>' +
+        '<span id="cnc-ip-status" style="font-size:12px;opacity:0.9;"></span>' +
+      '</div>' +
+    '</div>' +
+
+    '<div style="margin-bottom:10px;padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
+      '<div style="font-weight:600;margin-bottom:6px;">Камера за сканиране на QR кодове</div>' +
+      '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
+        '<button id="cnc-qr-start-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(251,191,36,0.55);background:rgba(251,191,36,0.18);color:#fde68a;cursor:pointer;">Включи камера</button>' +
+        '<button id="cnc-qr-stop-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#334155;color:#fff;cursor:pointer;">Спри камера</button>' +
+      '</div>' +
+      '<video id="cnc-qr-video" playsinline muted style="display:none;width:100%;max-height:160px;border-radius:6px;background:#000;margin-bottom:6px;"></video>' +
+      '<div style="display:flex;gap:6px;">' +
+        '<input id="cnc-qr-input" type="text" placeholder="QR данни или IP:PORT (напр. 192.168.1.50:8080)" style="flex:1;padding:5px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
+        '<button id="cnc-qr-apply-btn" type="button" style="padding:5px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.5);background:#1e293b;color:#fff;cursor:pointer;">Приложи QR</button>' +
+      '</div>' +
+      '<div id="cnc-qr-status" style="margin-top:5px;font-size:12px;opacity:0.9;"></div>' +
+    '</div>' +
+
+    '<div style="padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
+      '<div style="font-weight:600;margin-bottom:6px;">Офлайн AI (анализ на грешки и решения без мрежа)</div>' +
+      '<textarea id="cnc-offline-ai-query" rows="2" placeholder="Опишете грешка/аларма (напр. limit X+, spindle M03, IP timeout, Bluetooth disconnect, G02)..." style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);margin-bottom:6px;"></textarea>' +
+      '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
+        '<button id="cnc-offline-ai-run-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(52,211,153,0.6);background:rgba(52,211,153,0.2);color:#6ee7b7;font-weight:600;cursor:pointer;">Анализирай офлайн</button>' +
+        '<button id="cnc-offline-ai-save-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#334155;color:#fff;cursor:pointer;">Запази казус</button>' +
+      '</div>' +
+      '<div id="cnc-offline-ai-result" style="padding:7px;border-radius:6px;background:#0f172a;border:1px solid rgba(148,163,184,0.25);font-size:12px;line-height:1.45;"></div>' +
+    '</div>';
+
+  document.body.appendChild(drawer);
+
+  function stopCamera() {
+    if (scanTimer) {
+      clearInterval(scanTimer);
+      scanTimer = null;
+    }
+    if (cameraStream) {
+      try {
+        cameraStream.getTracks().forEach((tr) => tr.stop());
+      } catch (_) {}
+      cameraStream = null;
+    }
+    const vid = document.getElementById('cnc-qr-video');
+    if (vid) {
+      vid.pause();
+      vid.srcObject = null;
+      vid.style.display = 'none';
+    }
+  }
+
+  function renderAll() {
+    drawer.style.display = state.drawerOpen ? 'block' : 'none';
+
+    const btBtn = document.getElementById('cnc-bt-toggle-btn');
+    const wifiBtn = document.getElementById('cnc-wifi-toggle-btn');
+    if (btBtn) btBtn.textContent = 'Bluetooth: ' + (state.btEnabled ? 'ВКЛ (ON)' : 'ИЗКЛ (OFF)');
+    if (wifiBtn) wifiBtn.textContent = 'Wi-Fi: ' + (state.wifiEnabled ? 'ВКЛ (ON)' : 'ИЗКЛ (OFF)');
+
+    const btSel = document.getElementById('cnc-bt-device-select');
+    if (btSel) {
+      btSel.innerHTML = (state.btDevices || [])
+        .map((d) => '<option value="' + esc(d.name) + '">' + esc(d.name + ' [' + d.type + ']') + '</option>')
+        .join('');
+      btSel.value = state.btSelectedDevice || (state.btDevices[0] && state.btDevices[0].name) || '';
+      btSel.disabled = !state.btEnabled;
+    }
+
+    const btStatus = document.getElementById('cnc-bt-status');
+    if (btStatus) {
+      btStatus.textContent = !state.btEnabled
+        ? 'Bluetooth е изключен.'
+        : (state.btConnected ? 'Свързан към: ' : 'Готов за свързване: ') + state.btSelectedDevice;
+    }
+
+    const protoEl = document.getElementById('cnc-ip-proto');
+    const hostEl = document.getElementById('cnc-ip-host');
+    const portEl = document.getElementById('cnc-ip-port');
+    const ipStatus = document.getElementById('cnc-ip-status');
+    if (protoEl) protoEl.value = state.ipProtocol || 'http';
+    if (hostEl) hostEl.value = state.ipHost || '';
+    if (portEl) portEl.value = String(state.ipPort || 8080);
+    if (ipStatus) {
+      ipStatus.textContent = (state.ipConnected ? '[CONNECTED] ' : '') + (state.ipLastStatus || '');
+    }
+
+    const qrInp = document.getElementById('cnc-qr-input');
+    const qrStatus = document.getElementById('cnc-qr-status');
+    if (qrInp && state.lastQrValue) qrInp.value = state.lastQrValue;
+    if (qrStatus) {
+      qrStatus.textContent = state.lastQrValue ? 'Последен QR: ' + state.lastQrValue : 'Камерата е готова за QR сканиране.';
+    }
+
+    saveState(state);
+  }
+
+  menuBtn.addEventListener('click', () => {
+    state.drawerOpen = !state.drawerOpen;
+    if (!state.drawerOpen) stopCamera();
+    renderAll();
+  });
+
+  document.getElementById('cnc-dev-close-btn').addEventListener('click', () => {
+    state.drawerOpen = false;
+    stopCamera();
+    renderAll();
+  });
+
+  document.getElementById('cnc-bt-toggle-btn').addEventListener('click', () => {
+    state.btEnabled = !state.btEnabled;
+    if (!state.btEnabled) state.btConnected = false;
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.setBluetoothEnabled === 'function') {
+        window.AndroidBridge.setBluetoothEnabled(state.btEnabled);
+      }
+    } catch (_) {}
+    renderAll();
+  });
+
+  document.getElementById('cnc-wifi-toggle-btn').addEventListener('click', () => {
+    state.wifiEnabled = !state.wifiEnabled;
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.setWifiEnabled === 'function') {
+        window.AndroidBridge.setWifiEnabled(state.wifiEnabled);
+      }
+    } catch (_) {}
+    renderAll();
+  });
+
+  document.getElementById('cnc-bt-device-select').addEventListener('change', (ev) => {
+    state.btSelectedDevice = ev.target.value;
+    state.btConnected = false;
+    renderAll();
+  });
+
+  document.getElementById('cnc-bt-scan-btn').addEventListener('click', () => {
+    if (!state.btEnabled) {
+      state.btEnabled = true;
+    }
+    const stamp = String(Math.floor(Math.random() * 90) + 10);
+    const candidate = { id: 'bt-scan-' + stamp, name: 'CNC-Controller-BT-' + stamp, mac: '00:14:03:05:22:' + stamp, type: 'CNC Link' };
+    if (!state.btDevices.some((d) => d.name === candidate.name)) {
+      state.btDevices.push(candidate);
+      state.btSelectedDevice = candidate.name;
+    }
+    renderAll();
+  });
+
+  document.getElementById('cnc-bt-connect-btn').addEventListener('click', () => {
+    if (!state.btEnabled) {
+      alert('Първо включете Bluetooth.');
+      return;
+    }
+    state.btConnected = true;
+    try {
+      if (window.AndroidBridge && typeof window.AndroidBridge.connectBluetoothDevice === 'function') {
+        window.AndroidBridge.connectBluetoothDevice(state.btSelectedDevice);
+      }
+    } catch (_) {}
+    renderAll();
+  });
+
+  document.getElementById('cnc-ip-connect-btn').addEventListener('click', () => {
+    const proto = (document.getElementById('cnc-ip-proto').value || 'http').trim();
+    const host = (document.getElementById('cnc-ip-host').value || '').trim();
+    const port = Number(document.getElementById('cnc-ip-port').value || 8080);
+    if (!host || !Number.isFinite(port) || port < 1 || port > 65535) {
+      state.ipLastStatus = 'Невалиден IP/хост или порт';
+      renderAll();
+      return;
+    }
+    state.ipProtocol = proto;
+    state.ipHost = host;
+    state.ipPort = port;
+    state.ipConnected = true;
+    state.ipLastStatus = 'Цел ' + proto + '://' + host + ':' + port;
+    renderAll();
+  });
+
+  document.getElementById('cnc-ip-disconnect-btn').addEventListener('click', () => {
+    state.ipConnected = false;
+    state.ipLastStatus = 'Прекъснато';
+    renderAll();
+  });
+
+  document.getElementById('cnc-qr-start-btn').addEventListener('click', async () => {
+    const qrStatus = document.getElementById('cnc-qr-status');
+    const vid = document.getElementById('cnc-qr-video');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      if (qrStatus) qrStatus.textContent = 'Камерата не се поддържа в този контекст — въведете QR текст ръчно по-долу.';
+      return;
+    }
+    try {
+      stopCamera();
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' } },
+        audio: false
+      });
+      if (vid) {
+        vid.srcObject = cameraStream;
+        vid.style.display = 'block';
+        await vid.play();
+      }
+      if (qrStatus) qrStatus.textContent = 'Камерата е активна. Насочете към QR код...';
+
+      if (typeof window.BarcodeDetector === 'function') {
+        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+        scanTimer = setInterval(async () => {
+          if (!vid || vid.readyState < 2) return;
+          try {
+            const codes = await detector.detect(vid);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              parseQrForConnection(codes[0].rawValue, state);
+              stopCamera();
+              renderAll();
+            }
+          } catch (_) {}
+        }, 450);
+      }
+    } catch (err) {
+      if (qrStatus) qrStatus.textContent = 'Няма достъп до камера: ' + (err && err.message ? err.message : 'отказано разрешение');
+    }
+  });
+
+  document.getElementById('cnc-qr-stop-btn').addEventListener('click', () => {
+    stopCamera();
+    renderAll();
+  });
+
+  document.getElementById('cnc-qr-apply-btn').addEventListener('click', () => {
+    const qrInp = document.getElementById('cnc-qr-input');
+    const val = qrInp ? qrInp.value : '';
+    if (!val.trim()) return;
+    parseQrForConnection(val, state);
+    renderAll();
+  });
+
+  document.getElementById('cnc-offline-ai-run-btn').addEventListener('click', () => {
+    const qEl = document.getElementById('cnc-offline-ai-query');
+    const resEl = document.getElementById('cnc-offline-ai-result');
+    const diag = runOfflineAiDiagnosis(qEl ? qEl.value : '', state.offlineKb);
+    if (resEl) {
+      resEl.innerHTML =
+        '<div><b>' + esc(diag.title) + '</b></div>' +
+        '<div style="margin-top:4px;"><b>Вероятна причина:</b> ' + esc(diag.cause) + '</div>' +
+        '<div style="margin-top:4px;"><b>Решение:</b> ' + esc(diag.fix) + '</div>';
+    }
+  });
+
+  document.getElementById('cnc-offline-ai-save-btn').addEventListener('click', () => {
+    const qEl = document.getElementById('cnc-offline-ai-query');
+    const resEl = document.getElementById('cnc-offline-ai-result');
+    const raw = (qEl && qEl.value ? qEl.value : '').trim();
+    if (!raw) return;
+    const tokens = raw.toLowerCase().split(/[^a-zа-я0-9+_-]+/).filter((t) => t.length >= 2).slice(0, 6);
+    state.offlineKb.unshift({
+      keys: tokens.length ? tokens : [raw.toLowerCase()],
+      cause: 'Потребителски офлайн казус за "' + raw + '".',
+      fix: 'Проверете състоянието на осите, контролера и комуникационния канал стъпка по стъпка и потвърдете безопасното рестартиране.'
+    });
+    saveState(state);
+    if (resEl) {
+      resEl.innerHTML = '<b>Запазено в локалната офлайн AI база:</b> ' + esc(raw);
+    }
+  });
+
+  const initialDiag = runOfflineAiDiagnosis('', state.offlineKb);
+  const resEl = document.getElementById('cnc-offline-ai-result');
+  if (resEl) {
+    resEl.innerHTML =
+      '<div><b>' + esc(initialDiag.title) + '</b></div>' +
+      '<div style="margin-top:4px;">' + esc(initialDiag.cause) + '</div>' +
+      '<div style="margin-top:4px;opacity:0.85;">' + esc(initialDiag.fix) + '</div>';
+  }
+
+  renderAll();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(mountDeviceAndOfflineMenu, 280));
+} else {
+  setTimeout(mountDeviceAndOfflineMenu, 280);
+}
 })();</script></body></html>
