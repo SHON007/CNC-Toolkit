@@ -242,13 +242,161 @@ function redraw(){part();drawG();drawT()}addEventListener('resize',redraw);runG(
 
 
 <script>(function(){
-const SK='cnc_dt_studio_v2';
-const def={mode:'dark',accent:'#f59e0b',tool:'twin',profile:'ASSETOPS_H1ST_HYBRID',wWear:0.32,wThermal:0.19,wPower:0.15,wShm:0.10,wVis:0.09,thrWear:0.75,thrThermal:0.55,thrShm:0.50,rpm:6500,trq:45,air:23,prc:42,wear:80,sh:55,vis:25,nc:'G90 G54 T04 M06\nS8000 M03 F2200\nX45.0 Y-12.0 Z-5.0'};
+const SK='cnc_dt_studio_v3';
+const SOURCES=[
+  {name:'WerkFab',kind:'framework',focus:'Симулация и модел на производство'},
+  {name:'vscode-ncproj',kind:'nc-tooling',focus:'NC проекти и структура на програми'},
+  {name:'cnc-api-docs',kind:'cnc-api',focus:'Advantech CNC API телеметрия и статуси'},
+  {name:'CNC-Milling-Predictive-Maintenance-Project',kind:'dataset-ml',focus:'Предиктивна поддръжка при фрезоване'},
+  {name:'AssetOpsBench',kind:'agent-bench',focus:'Индустриални операции и диагностика'},
+  {name:'h1st',kind:'hybrid-ai',focus:'Хибридни физични + ML модели'},
+  {name:'N-CMAPSS_DL',kind:'rul-dl',focus:'Дълбоко обучение за деградация и RUL'},
+  {name:'Predictive-Maintenance-using-LSTM',kind:'rul-dl',focus:'LSTM прогнозиране на остатъчен ресурс'},
+  {name:'SteelVision-AI',kind:'vision',focus:'Компютърно зрение и повърхнинни дефекти'},
+  {name:'Finite-Element-Model-Based-Neural-Twin-for-Structural-Dynamics-and-SHM',kind:'fe-shm',focus:'Краен елемент и структурна динамика / SHM'},
+  {name:'CNCDoctor',kind:'diagnostics',focus:'Диагностика и плейбуци за CNC'},
+  {name:'cnc-simulator',kind:'simulator',focus:'Симулация на кинематика и траектории'},
+  {name:'predictive-maintenance-mcp',kind:'mcp',focus:'MCP инструменти за поддръжка'},
+  {name:'Artificial-Intelligence-Deep-Learning-Machine-Learning-Tutorials',kind:'knowledge',focus:'Алгоритми и модели за ML/DL'},
+  {name:'Applications-of-AI-for-Predictive-Maintenance',kind:'knowledge',focus:'Практически сценарии за PdM'},
+  {name:'ict_camp_predictive_maintenance',kind:'dataset-ml',focus:'Индустриални данни и класификация'}
+];
+const ALARMS_DB=[
+  {code:'160-00E3',system:'Fanuc / Generic',severity:'WARN',cause:'Превишен ресурс на инструмент или приближаване на лимита.',fix:'Проверете NMAX / TOOL.T, измерете износването на пластината и сменете инструмента при нужда.'},
+  {code:'ALM TOOL_LIFE_WARN',system:'CNC Controller',severity:'WARN',cause:'Инструменталният таймер или брояч достига зададения праг.',fix:'Потвърдете геометричните корекции и планирайте смяна на инструмента.'},
+  {code:'230-04D6',system:'Spindle / Drive',severity:'HIGH',cause:'Повишена температура в задвижващ модул или шпиндел.',fix:'Проверете охладителния кръг, нивото и температурата на маслото/охладителя.'},
+  {code:'231-8B30',system:'Thermal / Drive',severity:'HIGH',cause:'Термичен дисбаланс или натоварване над номинала.',fix:'Намалете подаването/оборотите временно и проверете вентилатори и радиатори.'},
+  {code:'207016 (F07016)',system:'Siemens Sinumerik',severity:'HIGH',cause:'Прегряване на мотор/силов модул.',fix:'Проверете охлаждането, филтрите на шкафа и натоварването на шпиндела.'},
+  {code:'ALM TEMPERATURE_HIGH',system:'CNC Controller',severity:'HIGH',cause:'Температурата на процеса или шпиндела надвишава прага.',fix:'Проверете чилъра, дебита на охлаждащата течност и температурните датчици.'},
+  {code:'DMG-SPINDLE-OVERLOAD',system:'DMG MORI',severity:'HIGH',cause:'Претоварване на шпиндела по въртящ момент или активна мощност.',fix:'Намалете дълбочината на рязане (ap/ae) или подаването и проверете състоянието на инструмента.'},
+  {code:'25050',system:'Siemens Sinumerik',severity:'CRIT',cause:'Отклонение от контура / динамична грешка на ос.',fix:'Проверете механиката, съединителите, сервонастройките и хлабините по осите.'},
+  {code:'25040',system:'Siemens Sinumerik',severity:'CRIT',cause:'Грешка при следене на зададената позиция на ос.',fix:'Проверете датчиците за обратна връзка, спирачките и механичните съпротивления.'},
+  {code:'207900 (F07900)',system:'Siemens Sinumerik',severity:'CRIT',cause:'Блокировка на шпиндела / невъзможност за достигане на зададена скорост.',fix:'Проверете механични блокировки, спирачка на шпиндела и силовия канал.'},
+  {code:'ALM EX1001',system:'Heidenhain / CNC',severity:'CRIT',cause:'Външна PLC блокировка или условие за безопасност.',fix:'Проверете статуса на врати, смазване, налягане на въздух/охладител и PLC сигнали.'},
+  {code:'DMG-ATC-TIMEOUT',system:'DMG MORI',severity:'CRIT',cause:'Изтекло време при смяна на инструмент (ATC).',fix:'Проверете позиционните сензори на магазина и шпиндела, налягането на въздуха и ориентацията.'}
+];
+const PRESETS={
+  normal:{label:'Нормален режим',rpm:6500,trq:32,air:22,prc:33,wear:25,sh:20,vis:10,nc:'G90 G54 T04 M06\nS6500 M03 M08 F1800\nG01 X45.0 Y-12.0 Z-3.0'},
+  wear:{label:'Износен инструмент',rpm:7500,trq:48,air:23,prc:41,wear:86,sh:42,vis:68,nc:'G90 G54 T04 M06\nS7500 M03 M08 F2100\nG01 X60.0 Y-15.0 Z-4.0'},
+  thermal:{label:'Термичен товар на шпиндела',rpm:11500,trq:72,air:25,prc:56,wear:55,sh:48,vis:25,nc:'G90 G54 T02 M06\nS11500 M03 F2600\nG01 X80.0 Y-20.0 Z-5.0'},
+  shm:{label:'Вибрации / SHM аномалия',rpm:9000,trq:54,air:23,prc:43,wear:45,sh:78,vis:35,nc:'G90 G54 T07 M06\nS9000 M03 M08 F2400\nG01 X50.0 Y-10.0 Z-6.0'}
+};
+const def={mode:'dark',accent:'#f59e0b',tool:'twin',profile:'ASSETOPS_H1ST_HYBRID',sourceKind:'all',alarmFilter:'',wWear:0.32,wThermal:0.19,wPower:0.15,wShm:0.10,wVis:0.09,thrWear:0.75,thrThermal:0.55,thrShm:0.50,rpm:6500,trq:45,air:23,prc:42,wear:80,sh:55,vis:25,nc:'G90 G54 T04 M06\nS8000 M03 M08 F2200\nX45.0 Y-12.0 Z-5.0'};
 function loadCfg(){try{return Object.assign({},def,JSON.parse(localStorage.getItem(SK)||'{}'));}catch(e){return Object.assign({},def);}}
 function saveCfg(c){try{localStorage.setItem(SK,JSON.stringify(c));}catch(e){}}
-function parseNc(t){const s=(t||'').match(/\bS(\d+(?:\.\d+)?)/i);const f=(t||'').match(/\bF(\d+(?:\.\d+)?)/i);const tb=(t||'').match(/\bT(\d+)/i);const ln=(t||'').split(/\r?\n/).map(x=>x.trim()).filter(Boolean);return{rpm:s?+s[1]:null,feed:f?+f[1]:1500,toolNo:tb?tb[1]:'04',lineCount:ln.length};}
-function evalAll(c){const nc=parseNc(c.nc);const rpm=(c.tool==='nc'&&nc.rpm)?nc.rpm:(+c.rpm||0);const dT=Math.max(0,(+c.prc||0)-(+c.air||0));const kw=((+c.trq||0)*((2*Math.PI*Math.max(0,rpm))/60))/1000;const wN=Math.min(1,Math.max(0,(+c.wear||0)/100));const sN=Math.min(1,Math.max(0,(+c.sh||0)/100));const vN=Math.min(1,Math.max(0,(+c.vis||0)/100));const thF=Math.min(1,dT/25);const pwF=Math.min(1,kw/18);const pB=c.profile==='STEELVISION_DEFECTS'?vN*0.08:c.profile==='FE_SHM_DYNAMICS'?sN*0.08:c.profile==='N_CMAPSS_DEGRADATION'?wN*0.06:0;const risk=Math.min(0.99,Math.max(0.01,wN*(+c.wWear||0.32)+thF*(+c.wThermal||0.19)+pwF*(+c.wPower||0.15)+sN*(+c.wShm||0.1)+vN*(+c.wVis||0.09)+pB));const health=Math.max(0,Math.round((1-risk)*100));const rulMin=Number((120*Math.max(0,1-wN)/(1+risk*1.35)).toFixed(1));const alarms=[];const actions=[];if(wN>=(+c.thrWear||0.75)||vN>=0.6){alarms.push('160-00E3','ALM TOOL_LIFE_WARN');actions.push('Инструмент/визуален контрол (NMAX / TOOL.T): проверете износване и повърхнина.');}if(thF>=(+c.thrThermal||0.55)||pwF>=0.65){alarms.push('230-04D6','231-8B30','207016 (F07016)','ALM TEMPERATURE_HIGH','DMG-SPINDLE-OVERLOAD');actions.push('Термичен режим и шпиндел: проверете охлаждане/чилър, филтри и товар.');}if(sN>=(+c.thrShm||0.5)){alarms.push('25050','25040','207900 (F07900)','ALM EX1001','DMG-ATC-TIMEOUT');actions.push('Динамика/SHM/блокировки: проверете вибрации, хлабини, смазване и ATC.');}if(!actions.length)actions.push('Нормален режим — следете тренда и запишете в сменния лог.');return{health,risk:risk.toFixed(3),rulMin,powerKw:kw.toFixed(2),deltaT:dT.toFixed(1),rpm,feed:nc.feed,nc,alarms:[...new Set(alarms)],actions};}
-function applyStyle(box,c){const light=c.mode==='light';box.style.background=light?'#f8fafc':'#14181f';box.style.color=light?'#0f172a':'#e6edf3';box.style.borderColor=c.accent||'#f59e0b';box.querySelectorAll('.cnc-menu-btn').forEach(b=>{const act=b.dataset.tool===c.tool;b.style.background=act?c.accent:(light?'#e2e8f0':'#1f2633');b.style.color=act?(light?'#0f172a':'#111827'):(light?'#0f172a':'#e6edf3');b.style.border='1px solid '+(act?c.accent:(light?'#cbd5e1':'#374151'));});box.querySelectorAll('input,select,textarea').forEach(el=>{if(el.type==='color'||el.type==='range')return;el.style.background=light?'#ffffff':'#0c0f14';el.style.color=light?'#0f172a':'#ffffff';el.style.border='1px solid '+(light?'#cbd5e1':'#374151');});const tb=box.querySelector('#dt-theme-btn');if(tb){tb.textContent=light?'Тъмна тема':'Светла тема';tb.style.background=c.accent;tb.style.color=light?'#0f172a':'#111827';}}
-function mount(){if(!document.body||document.getElementById('cnc-dt-panel'))return;let cfg=loadCfg();const box=document.createElement('div');box.id='cnc-dt-panel';box.style.cssText='max-width:1040px;margin:16px auto;padding:14px;border:2px solid #f59e0b;border-radius:10px;font-family:sans-serif;';const tools=[['twin','Digital Twin & RUL'],['skills','Умения и профили'],['alarms','Аларми & Плейбуци'],['nc','CNC API & NC код'],['tuning','Финна настройка']];const profs=[['ASSETOPS_H1ST_HYBRID','AssetOpsBench + h1st Хибрид'],['AI4I_MILL','AI4I Фрезоване'],['N_CMAPSS_DEGRADATION','N-CMAPSS / LSTM Деградация'],['KIT_MULTIMODAL_MILL','KIT Multimodal 500Hz/10kHz'],['STEELVISION_DEFECTS','SteelVision Визуални дефекти'],['FE_SHM_DYNAMICS','FE / SHM Структурна динамика'],['CNC_DOCTOR_SIM','CNCDoctor + cnc-simulator + MCP']];box.innerHTML='<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;"><div style="font-weight:700;font-size:15px;">CNC-Toolkit Меню • Инструменти, Умения и Финна настройка</div><div style="display:flex;align-items:center;gap:8px;"><label style="font-size:12px;display:flex;align-items:center;gap:4px;">Цвят:<input id="dt-color" type="color" value="'+cfg.accent+'" style="width:34px;height:26px;padding:0;border:none;background:transparent;cursor:pointer;"></label><button id="dt-theme-btn" type="button" style="padding:6px 10px;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Светла тема</button></div></div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">'+tools.map(([id,lbl])=>'<button type="button" class="cnc-menu-btn" data-tool="'+id+'" style="padding:6px 11px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">'+lbl+'</button>').join('')+'</div><div id="sec-twin" class="cnc-sec"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:10px;"><label style="font-size:12px;">RPM<input id="dt-rpm" type="number" value="'+cfg.rpm+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">Torque (Nm)<input id="dt-trq" type="number" value="'+cfg.trq+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">Околна °C<input id="dt-air" type="number" value="'+cfg.air+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">Процес °C<input id="dt-prc" type="number" value="'+cfg.prc+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">Износване %<input id="dt-wear" type="number" value="'+cfg.wear+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">SHM 0-100<input id="dt-sh" type="number" value="'+cfg.sh+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">Визуал 0-100<input id="dt-vis" type="number" value="'+cfg.vis+'" style="width:100%;padding:4px;border-radius:4px;"></label></div></div><div id="sec-skills" class="cnc-sec" style="display:none;margin-bottom:10px;"><label style="font-size:12px;display:block;margin-bottom:6px;">Активен профил / умение:<select id="dt-profile" style="margin-left:8px;padding:5px;border-radius:4px;">'+profs.map(([v,t])=>'<option value="'+v+'"'+(cfg.profile===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label><div style="font-size:12px;opacity:0.9;">Свързани модули и източници: 20 източника в манифеста (WerkFab, vscode-ncproj, Advantech CNC API, DMG MORI, Heidenhain, Sinumerik, AI4I, N-CMAPSS, LSTM, KIT Multimodal, SteelVision-AI, FE/SHM, AssetOpsBench, h1st, MCP, CNCDoctor, cnc-simulator, AldoGijo).</div></div><div id="sec-alarms" class="cnc-sec" style="display:none;margin-bottom:10px;"><div id="dt-alarms-box" style="font-size:13px;"></div></div><div id="sec-nc" class="cnc-sec" style="display:none;margin-bottom:10px;"><label style="font-size:12px;display:block;margin-bottom:4px;">NC / G-код програма (извлича S, F, T и редове):<textarea id="dt-nc" rows="3" style="width:100%;padding:6px;border-radius:4px;font-family:monospace;">'+cfg.nc+'</textarea></label></div><div id="sec-tuning" class="cnc-sec" style="display:none;margin-bottom:10px;"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:12px;"><label>Тегло Износване <span id="v-wWear">'+cfg.wWear+'</span><input id="dt-wWear" type="range" min="0" max="0.8" step="0.01" value="'+cfg.wWear+'" style="width:100%;"></label><label>Тегло Термика <span id="v-wThermal">'+cfg.wThermal+'</span><input id="dt-wThermal" type="range" min="0" max="0.6" step="0.01" value="'+cfg.wThermal+'" style="width:100%;"></label><label>Тегло Мощност <span id="v-wPower">'+cfg.wPower+'</span><input id="dt-wPower" type="range" min="0" max="0.6" step="0.01" value="'+cfg.wPower+'" style="width:100%;"></label><label>Тегло SHM <span id="v-wShm">'+cfg.wShm+'</span><input id="dt-wShm" type="range" min="0" max="0.5" step="0.01" value="'+cfg.wShm+'" style="width:100%;"></label><label>Праг Износване <span id="v-thrWear">'+cfg.thrWear+'</span><input id="dt-thrWear" type="range" min="0.2" max="0.95" step="0.01" value="'+cfg.thrWear+'" style="width:100%;"></label><label>Праг SHM <span id="v-thrShm">'+cfg.thrShm+'</span><input id="dt-thrShm" type="range" min="0.1" max="0.9" step="0.01" value="'+cfg.thrShm+'" style="width:100%;"></label></div><button id="dt-reset-btn" type="button" style="margin-top:8px;padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">Нулирай финната настройка</button></div><div id="dt-out" style="font-size:13px;line-height:1.5;border-top:1px solid rgba(128,128,128,0.25);padding-top:10px;"></div>';document.body.appendChild(box);const map=[['dt-rpm','rpm'],['dt-trq','trq'],['dt-air','air'],['dt-prc','prc'],['dt-wear','wear'],['dt-sh','sh'],['dt-vis','vis'],['dt-profile','profile'],['dt-nc','nc'],['dt-wWear','wWear'],['dt-wThermal','wThermal'],['dt-wPower','wPower'],['dt-wShm','wShm'],['dt-thrWear','thrWear'],['dt-thrShm','thrShm']];function showTool(t){cfg.tool=t;saveCfg(cfg);box.querySelectorAll('.cnc-sec').forEach(s=>s.style.display=s.id==='sec-'+t?'block':'none');applyStyle(box,cfg);render();}function render(){['wWear','wThermal','wPower','wShm','thrWear','thrShm'].forEach(k=>{const sp=box.querySelector('#v-'+k);if(sp)sp.textContent=cfg[k];});const r=evalAll(cfg);const out=box.querySelector('#dt-out');const aBox=box.querySelector('#dt-alarms-box');if(out)out.innerHTML='<div><b>Профил:</b> '+cfg.profile+' | <b>Health:</b> '+r.health+'/100 | <b>Риск:</b> '+r.risk+' | <b>RUL:</b> '+r.rulMin+' мин | <b>Мощност:</b> '+r.powerKw+' kW | <b>ΔT:</b> '+r.deltaT+'°C | <b>RPM/Feed:</b> '+r.rpm+' / '+r.feed+'</div><ul style="margin:6px 0 0 18px;">'+r.actions.map(x=>'<li>'+x+'</li>').join('')+'</ul>';if(aBox)aBox.innerHTML='<div><b>Алармени кодове:</b> '+(r.alarms.length?r.alarms.join(', '):'Няма')+'</div><div><b>NC парсинг:</b> T'+r.nc.toolNo+' • '+r.nc.lineCount+' реда</div>';}box.querySelectorAll('.cnc-menu-btn').forEach(b=>b.addEventListener('click',()=>showTool(b.dataset.tool)));map.forEach(([id,key])=>{const el=box.querySelector('#'+id);if(!el)return;el.addEventListener('input',e=>{cfg[key]=el.type==='number'||el.type==='range'?+e.target.value:e.target.value;saveCfg(cfg);render();});});box.querySelector('#dt-color').addEventListener('input',e=>{cfg.accent=e.target.value;saveCfg(cfg);applyStyle(box,cfg);});box.querySelector('#dt-theme-btn').addEventListener('click',()=>{cfg.mode=cfg.mode==='dark'?'light':'dark';saveCfg(cfg);applyStyle(box,cfg);});box.querySelector('#dt-reset-btn').addEventListener('click',()=>{cfg=Object.assign({},def,{mode:cfg.mode,accent:cfg.accent,tool:cfg.tool});saveCfg(cfg);mount();});showTool(cfg.tool||'twin');}
+function parseNc(t){
+  const raw=String(t||'');
+  const s=raw.match(/\bS(\d+(?:\.\d+)?)/i);
+  const f=raw.match(/\bF(\d+(?:\.\d+)?)/i);
+  const tb=raw.match(/\bT(\d+)/i);
+  const ln=raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const hasCoolant=/\b(M07|M08)\b/i.test(raw);
+  const hasSpindle=/\b(M03|M04)\b/i.test(raw);
+  const gCodes=[...raw.matchAll(/\bG0?([0123]|43|49|54|90|91)\b/gi)].map(m=>'G'+m[1].padStart(2,'0').slice(-2));
+  const warnings=[];
+  if(s&&+s[1]>=10000&&!hasCoolant)warnings.push('Високи обороти (S>='+(+s[1])+') без активен M07/M08 охлаждане.');
+  if(s&&!hasSpindle)warnings.push('Посока на шпиндела (M03/M04) не е указана в NC блока.');
+  return{rpm:s?+s[1]:null,feed:f?+f[1]:1500,toolNo:tb?tb[1]:'04',lineCount:ln.length,hasCoolant,hasSpindle,gCodes:[...new Set(gCodes)],warnings};
+}
+function evalAll(c){
+  const nc=parseNc(c.nc);
+  const rpm=(c.tool==='nc'&&nc.rpm)?nc.rpm:(+c.rpm||0);
+  const dT=Math.max(0,(+c.prc||0)-(+c.air||0));
+  const kw=((+c.trq||0)*((2*Math.PI*Math.max(0,rpm))/60))/1000;
+  const wN=Math.min(1,Math.max(0,(+c.wear||0)/100));
+  const sN=Math.min(1,Math.max(0,(+c.sh||0)/100));
+  const vN=Math.min(1,Math.max(0,(+c.vis||0)/100));
+  const thF=Math.min(1,dT/25);
+  const pwF=Math.min(1,kw/18);
+  const pB=c.profile==='STEELVISION_DEFECTS'?vN*0.08:c.profile==='FE_SHM_DYNAMICS'?sN*0.08:c.profile==='N_CMAPSS_DEGRADATION'?wN*0.06:0;
+  const risk=Math.min(0.99,Math.max(0.01,wN*(+c.wWear||0.32)+thF*(+c.wThermal||0.19)+pwF*(+c.wPower||0.15)+sN*(+c.wShm||0.1)+vN*(+c.wVis||0.09)+pB));
+  const health=Math.max(0,Math.round((1-risk)*100));
+  const rulMin=Number((120*Math.max(0,1-wN)/(1+risk*1.35)).toFixed(1));
+  const alarms=[];const actions=[];
+  if(wN>=(+c.thrWear||0.75)||vN>=0.6){alarms.push('160-00E3','ALM TOOL_LIFE_WARN');actions.push('Инструмент/визуален контрол (NMAX / TOOL.T): проверете износване и повърхнина.');}
+  if(thF>=(+c.thrThermal||0.55)||pwF>=0.65){alarms.push('230-04D6','231-8B30','207016 (F07016)','ALM TEMPERATURE_HIGH','DMG-SPINDLE-OVERLOAD');actions.push('Термичен режим и шпиндел: проверете охлаждане/чилър, филтри и товар.');}
+  if(sN>=(+c.thrShm||0.5)){alarms.push('25050','25040','207900 (F07900)','ALM EX1001','DMG-ATC-TIMEOUT');actions.push('Динамика/SHM/блокировки: проверете вибрации, хлабини, смазване и ATC.');}
+  if(!actions.length)actions.push('Нормален режим — следете тренда и запишете в сменния лог.');
+  return{health,risk:risk.toFixed(3),rulMin,powerKw:kw.toFixed(2),deltaT:dT.toFixed(1),rpm,feed:nc.feed,nc,alarms:[...new Set(alarms)],actions};
+}
+function filterArtifactsByKind(kind){
+  if(!kind||kind==='all')return SOURCES;
+  return SOURCES.filter(x=>x.kind===kind);
+}
+function applyStyle(box,c){
+  const light=c.mode==='light';
+  box.style.background=light?'#f8fafc':'#14181f';
+  box.style.color=light?'#0f172a':'#e6edf3';
+  box.style.borderColor=c.accent||'#f59e0b';
+  box.querySelectorAll('.cnc-menu-btn').forEach(b=>{
+    const act=b.dataset.tool===c.tool;
+    b.style.background=act?c.accent:(light?'#e2e8f0':'#1f2633');
+    b.style.color=act?(light?'#0f172a':'#111827'):(light?'#0f172a':'#e6edf3');
+    b.style.border='1px solid '+(act?c.accent:(light?'#cbd5e1':'#374151'));
+  });
+  box.querySelectorAll('input,select,textarea').forEach(el=>{
+    if(el.type==='color'||el.type==='range')return;
+    el.style.background=light?'#ffffff':'#0c0f14';
+    el.style.color=light?'#0f172a':'#ffffff';
+    el.style.border='1px solid '+(light?'#cbd5e1':'#374151');
+  });
+  box.querySelectorAll('.cnc-action-btn').forEach(btn=>{
+    btn.style.background=light?'#e2e8f0':'#1e293b';
+    btn.style.color=light?'#0f172a':'#f8fafc';
+    btn.style.border='1px solid '+(light?'#cbd5e1':'#475569');
+  });
+  const tb=box.querySelector('#dt-theme-btn');
+  if(tb){tb.textContent=light?'Тъмна тема':'Светла тема';tb.style.background=c.accent;tb.style.color=light?'#0f172a':'#111827';}
+}
+function mount(){
+  if(!document.body)return;
+  const old=document.getElementById('cnc-dt-panel');
+  if(old)old.remove();
+  let cfg=loadCfg();
+  const box=document.createElement('div');
+  box.id='cnc-dt-panel';
+  box.style.cssText='max-width:1060px;margin:16px auto;padding:14px;border:2px solid #f59e0b;border-radius:10px;font-family:sans-serif;';
+  const tools=[['twin','Digital Twin & RUL'],['skills','Умения и източници'],['alarms','Аларми & Плейбуци'],['nc','CNC API & NC код'],['tuning','Финна настройка']];
+  const profs=[['ASSETOPS_H1ST_HYBRID','AssetOpsBench + h1st Хибрид'],['AI4I_MILL','AI4I Фрезоване'],['N_CMAPSS_DEGRADATION','N-CMAPSS / LSTM Деградация'],['KIT_MULTIMODAL_MILL','KIT Multimodal 500Hz/10kHz'],['STEELVISION_DEFECTS','SteelVision Визуални дефекти'],['FE_SHM_DYNAMICS','FE / SHM Структурна динамика'],['CNC_DOCTOR_SIM','CNCDoctor + cnc-simulator + MCP']];
+  const kinds=[['all','Всички (16)'],['framework','framework'],['nc-tooling','nc-tooling'],['cnc-api','cnc-api'],['dataset-ml','dataset-ml'],['agent-bench','agent-bench'],['hybrid-ai','hybrid-ai'],['rul-dl','rul-dl'],['vision','vision'],['fe-shm','fe-shm'],['diagnostics','diagnostics'],['simulator','simulator'],['mcp','mcp'],['knowledge','knowledge']];
+  box.innerHTML='<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;"><div style="font-weight:700;font-size:15px;">CNC-Toolkit Меню • Инструменти, Умения и Финна настройка</div><div style="display:flex;align-items:center;gap:8px;"><label style="font-size:12px;display:flex;align-items:center;gap:4px;">Цвят:<input id="dt-color" type="color" value="'+cfg.accent+'" style="width:34px;height:26px;padding:0;border:none;background:transparent;cursor:pointer;"></label><button id="dt-theme-btn" type="button" style="padding:6px 10px;border:none;border-radius:6px;font-weight:700;cursor:pointer;">Светла тема</button></div></div>'+
+  '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">'+tools.map(([id,lbl])=>'<button type="button" class="cnc-menu-btn" data-tool="'+id+'" style="padding:6px 11px;border-radius:6px;font-size:12px;font-weight:600;cursor:pointer;">'+lbl+'</button>').join('')+'</div>'+
+  '<div id="sec-twin" class="cnc-sec"><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:8px;margin-bottom:10px;"><label style="font-size:12px;">RPM<input id="dt-rpm" type="number" value="'+cfg.rpm+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">Torque (Nm)<input id="dt-trq" type="number" value="'+cfg.trq+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">Околна °C<input id="dt-air" type="number" value="'+cfg.air+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">Процес °C<input id="dt-prc" type="number" value="'+cfg.prc+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">Износване %<input id="dt-wear" type="number" value="'+cfg.wear+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">SHM 0-100<input id="dt-sh" type="number" value="'+cfg.sh+'" style="width:100%;padding:4px;border-radius:4px;"></label><label style="font-size:12px;">Визуал 0-100<input id="dt-vis" type="number" value="'+cfg.vis+'" style="width:100%;padding:4px;border-radius:4px;"></label></div></div>'+
+  '<div id="sec-skills" class="cnc-sec" style="display:none;margin-bottom:10px;"><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:8px;"><label style="font-size:12px;">Профил / умение:<select id="dt-profile" style="margin-left:6px;padding:5px;border-radius:4px;">'+profs.map(([v,t])=>'<option value="'+v+'"'+(cfg.profile===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label><label style="font-size:12px;">Филтър по тип:<select id="dt-kind" style="margin-left:6px;padding:5px;border-radius:4px;">'+kinds.map(([v,t])=>'<option value="'+v+'"'+(cfg.sourceKind===v?' selected':'')+'>'+t+'</option>').join('')+'</select></label></div><div id="dt-sources-list" style="font-size:12px;max-height:175px;overflow:auto;"></div></div>'+
+  '<div id="sec-alarms" class="cnc-sec" style="display:none;margin-bottom:10px;"><div style="margin-bottom:8px;"><label style="font-size:12px;">Търсене в базата аларми (код, марка, симптом):<input id="dt-alarm-q" type="text" value="'+(cfg.alarmFilter||'')+'" placeholder="напр. DMG, 25050, 207016, ATC..." style="margin-left:8px;padding:4px 8px;border-radius:4px;min-width:240px;"></label></div><div id="dt-alarms-box" style="font-size:12px;max-height:200px;overflow:auto;"></div></div>'+
+  '<div id="sec-nc" class="cnc-sec" style="display:none;margin-bottom:10px;"><label style="font-size:12px;display:block;margin-bottom:6px;">NC / G-код програма (извлича S, F, T, G кодове, M03/M04, M07/M08 и конфликти):<textarea id="dt-nc" rows="3" style="width:100%;padding:6px;border-radius:4px;font-family:monospace;">'+cfg.nc+'</textarea></label><div id="dt-nc-box" style="font-size:12px;"></div></div>'+
+  '<div id="sec-tuning" class="cnc-sec" style="display:none;margin-bottom:10px;"><div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">'+Object.entries(PRESETS).map(([k,p])=>'<button type="button" class="cnc-action-btn dt-preset" data-preset="'+k+'" style="padding:5px 9px;border-radius:6px;font-size:12px;cursor:pointer;">'+p.label+'</button>').join('')+'</div>'+
+  '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;font-size:12px;"><label>Тегло Износване <span id="v-wWear">'+cfg.wWear+'</span><input id="dt-wWear" type="range" min="0" max="0.8" step="0.01" value="'+cfg.wWear+'" style="width:100%;"></label><label>Тегло Термика <span id="v-wThermal">'+cfg.wThermal+'</span><input id="dt-wThermal" type="range" min="0" max="0.6" step="0.01" value="'+cfg.wThermal+'" style="width:100%;"></label><label>Тегло Мощност <span id="v-wPower">'+cfg.wPower+'</span><input id="dt-wPower" type="range" min="0" max="0.6" step="0.01" value="'+cfg.wPower+'" style="width:100%;"></label><label>Тегло SHM <span id="v-wShm">'+cfg.wShm+'</span><input id="dt-wShm" type="range" min="0" max="0.5" step="0.01" value="'+cfg.wShm+'" style="width:100%;"></label><label>Праг Износване <span id="v-thrWear">'+cfg.thrWear+'</span><input id="dt-thrWear" type="range" min="0.2" max="0.95" step="0.01" value="'+cfg.thrWear+'" style="width:100%;"></label><label>Праг SHM <span id="v-thrShm">'+cfg.thrShm+'</span><input id="dt-thrShm" type="range" min="0.1" max="0.9" step="0.01" value="'+cfg.thrShm+'" style="width:100%;"></label></div>'+
+  '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"><button id="dt-reset-btn" type="button" class="cnc-action-btn" style="padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">Нулирай настройките</button><button id="dt-export-btn" type="button" class="cnc-action-btn" style="padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">Експорт JSON</button><button id="dt-import-btn" type="button" class="cnc-action-btn" style="padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">Импорт JSON</button></div><textarea id="dt-json-box" rows="2" placeholder="Тук се появява експортираният JSON или поставете JSON за импорт..." style="width:100%;margin-top:6px;padding:6px;border-radius:4px;font-family:monospace;font-size:11px;"></textarea></div>'+
+  '<div id="dt-out" style="font-size:13px;line-height:1.5;border-top:1px solid rgba(128,128,128,0.25);padding-top:10px;"></div>';
+  document.body.appendChild(box);
+  const map=[['dt-rpm','rpm'],['dt-trq','trq'],['dt-air','air'],['dt-prc','prc'],['dt-wear','wear'],['dt-sh','sh'],['dt-vis','vis'],['dt-profile','profile'],['dt-kind','sourceKind'],['dt-alarm-q','alarmFilter'],['dt-nc','nc'],['dt-wWear','wWear'],['dt-wThermal','wThermal'],['dt-wPower','wPower'],['dt-wShm','wShm'],['dt-thrWear','thrWear'],['dt-thrShm','thrShm']];
+  function showTool(t){cfg.tool=t;saveCfg(cfg);box.querySelectorAll('.cnc-sec').forEach(s=>s.style.display=s.id==='sec-'+t?'block':'none');applyStyle(box,cfg);render();}
+  function render(){
+    ['wWear','wThermal','wPower','wShm','thrWear','thrShm'].forEach(k=>{const sp=box.querySelector('#v-'+k);if(sp)sp.textContent=cfg[k];});
+    const r=evalAll(cfg);
+    const out=box.querySelector('#dt-out');
+    if(out)out.innerHTML='<div><b>Профил:</b> '+cfg.profile+' | <b>Health:</b> '+r.health+'/100 | <b>Риск:</b> '+r.risk+' | <b>RUL:</b> '+r.rulMin+' мин | <b>Мощност:</b> '+r.powerKw+' kW | <b>ΔT:</b> '+r.deltaT+'°C | <b>RPM/Feed:</b> '+r.rpm+' / '+r.feed+'</div><ul style="margin:6px 0 0 18px;">'+r.actions.map(x=>'<li>'+x+'</li>').join('')+'</ul>';
+    const srcBox=box.querySelector('#dt-sources-list');
+    if(srcBox){const list=filterArtifactsByKind(cfg.sourceKind);srcBox.innerHTML='<ul style="margin:0;padding-left:18px;">'+list.map(s=>'<li><b>'+s.name+'</b> ['+s.kind+'] — '+s.focus+'</li>').join('')+'</ul>';}
+    const ncBox=box.querySelector('#dt-nc-box');
+    if(ncBox){ncBox.innerHTML='<div><b>Инструмент:</b> T'+r.nc.toolNo+' | <b>Редове:</b> '+r.nc.lineCount+' | <b>G кодове:</b> '+(r.nc.gCodes.length?r.nc.gCodes.join(', '):'няма')+' | <b>Шпиндел:</b> '+(r.nc.hasSpindle?'ДА':'НЕ')+' | <b>Охлаждане:</b> '+(r.nc.hasCoolant?'ДА':'НЕ')+'</div>'+(r.nc.warnings.length?'<div style="color:#f59e0b;margin-top:4px;"><b>Предупреждения:</b> '+r.nc.warnings.join(' • ')+'</div>':'');}
+    const aBox=box.querySelector('#dt-alarms-box');
+    if(aBox){
+      const q=(cfg.alarmFilter||'').trim().toLowerCase();
+      const filtered=ALARMS_DB.filter(a=>!q||a.code.toLowerCase().includes(q)||a.system.toLowerCase().includes(q)||a.cause.toLowerCase().includes(q)||a.fix.toLowerCase().includes(q));
+      aBox.innerHTML='<div style="margin-bottom:6px;"><b>Активни изчислени аларми:</b> '+(r.alarms.length?r.alarms.join(', '):'Няма')+'</div><ul style="margin:0;padding-left:18px;">'+filtered.map(a=>'<li><b>'+a.code+'</b> ['+a.system+' / '+a.severity+'] — '+a.cause+' <i>Действие:</i> '+a.fix+'</li>').join('')+'</ul>';
+    }
+  }
+  box.querySelectorAll('.cnc-menu-btn').forEach(b=>b.addEventListener('click',()=>showTool(b.dataset.tool)));
+  map.forEach(([id,key])=>{const el=box.querySelector('#'+id);if(!el)return;el.addEventListener('input',e=>{cfg[key]=el.type==='number'||el.type==='range'?+e.target.value:e.target.value;saveCfg(cfg);render();});});
+  box.querySelectorAll('.dt-preset').forEach(b=>b.addEventListener('click',()=>{const p=PRESETS[b.dataset.preset];if(!p)return;cfg=Object.assign({},cfg,{rpm:p.rpm,trq:p.trq,air:p.air,prc:p.prc,wear:p.wear,sh:p.sh,vis:p.vis,nc:p.nc});saveCfg(cfg);mount();}));
+  box.querySelector('#dt-color').addEventListener('input',e=>{cfg.accent=e.target.value;saveCfg(cfg);applyStyle(box,cfg);});
+  box.querySelector('#dt-theme-btn').addEventListener('click',()=>{cfg.mode=cfg.mode==='dark'?'light':'dark';saveCfg(cfg);applyStyle(box,cfg);});
+  box.querySelector('#dt-reset-btn').addEventListener('click',()=>{cfg=Object.assign({},def,{mode:cfg.mode,accent:cfg.accent,tool:cfg.tool});saveCfg(cfg);mount();});
+  box.querySelector('#dt-export-btn').addEventListener('click',()=>{const ta=box.querySelector('#dt-json-box');if(ta)ta.value=JSON.stringify(cfg,null,2);});
+  box.querySelector('#dt-import-btn').addEventListener('click',()=>{const ta=box.querySelector('#dt-json-box');if(!ta||!ta.value.trim())return;try{cfg=Object.assign({},def,JSON.parse(ta.value));saveCfg(cfg);mount();}catch(e){alert('Невалиден JSON формат.');}});
+  showTool(cfg.tool||'twin');
+}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount);else mount();
 })();</script></body></html>
