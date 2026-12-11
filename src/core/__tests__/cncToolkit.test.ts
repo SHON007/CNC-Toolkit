@@ -280,3 +280,14 @@ console.log('Next suite check passed.');
   });
   console.log("Review hardened extensions checks passed.");
 })();
+
+// --- Review R3 Bridge & README Checks ---
+(function(){
+  const __fsR3 = require("node:fs");
+  const __pathR3 = require("node:path");
+  const __htmlR3 = __fsR3.readFileSync(__pathR3.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  const __readmeR3 = __fsR3.readFileSync(__pathR3.resolve(process.cwd(), "README.md"), "utf8");
+  if (!__htmlR3.includes("hasAndroidBridgeMethod")) throw new Error("Missing hasAndroidBridgeMethod");
+  if (!__readmeR3.includes("Travel Guard") || !__readmeR3.includes("Offline AI")) throw new Error("Missing README sections");
+  console.log("Review R3 bridge & README checks passed.");
+})();

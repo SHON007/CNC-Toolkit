@@ -3769,6 +3769,10 @@ function writeJsonStorage(key, value) {
   } catch (_) {}
 }
 
+function hasAndroidBridgeMethod(methodName) {
+  try { return Boolean(window.AndroidBridge && typeof window.AndroidBridge[methodName] === "function"); } catch (_) { return false; }
+}
+
 function callAndroidBridge(methodName, arg) {
   try {
     if (window.AndroidBridge && typeof window.AndroidBridge[methodName] === 'function') {
@@ -4072,9 +4076,10 @@ function mountAllReviewHardenedExtensions() {
       }
 
       if (domDev.btStatus) {
-        domDev.btStatus.textContent = !devState.btEnabled
+        const bridgeMode = hasAndroidBridgeMethod("connectBluetoothDevice") ? "[Native Bridge]" : "[Web/Demo]";
+domDev.btStatus.textContent = !devState.btEnabled
           ? 'Bluetooth е изключен.'
-          : (devState.btConnected ? 'Конфигурирана връзка към: ' : 'Избрано устройство: ') + devState.btSelectedDevice;
+          : bridgeMode + ' ' + (devState.btConnected ? 'Конфигурирана връзка към: ' : 'Избрано устройство: ') + devState.btSelectedDevice;
       }
 
       if (domDev.protoEl && document.activeElement !== domDev.protoEl) domDev.protoEl.value = devState.ipProtocol || 'http';
