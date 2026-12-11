@@ -3871,7 +3871,7 @@ function loadNormalizedDevState() {
     if (!parsed || typeof parsed !== 'object') return base;
     const proto = String(parsed.ipProtocol || base.ipProtocol).toLowerCase();
     return {
-      drawerOpen: typeof parsed.drawerOpen === 'boolean' ? parsed.drawerOpen : base.drawerOpen,
+      drawerOpen: false,
       btEnabled: typeof parsed.btEnabled === 'boolean' ? parsed.btEnabled : base.btEnabled,
       wifiEnabled: typeof parsed.wifiEnabled === 'boolean' ? parsed.wifiEnabled : base.wifiEnabled,
       btSelectedDevice: typeof parsed.btSelectedDevice === 'string' && parsed.btSelectedDevice ? parsed.btSelectedDevice : base.btSelectedDevice,
