@@ -40,7 +40,7 @@ video{width:100%;border-radius:6px;display:none;margin-top:8px}</style><script s
 <label>Износване на инструмента, min</label><input id="tw" type="number" value="100">
 <div id="risk"></div><div class="st" id="ms"></div></section>
 <section id="a">
-<div class="row"><input id="an" placeholder="Номер или текст: 61445, 160-003C, spindle"><button class="b p" id="ag">Намери решение</button></div>
+<div class="row"><input id="an" placeholder="Номер или текст: 61445, 160-003C, spindle"><button type="button" class="b" id="mic-an" title="Гласово въвеждане за аларма" onclick="window.cncStartVoiceInput && window.cncStartVoiceInput(document.getElementById('an'), 'bg-BG')">🎤</button><button class="b p" id="ag">Намери решение</button></div>
 <button class="b" id="cam1" style="width:100%">Снимай екрана на машината</button><video id="v1" playsinline muted></video><label>Или избери снимка или видео на алармата</label><input type="file" id="aimg" accept="image/*,video/*" multiple><button class="b p" id="aai" style="width:100%;margin-top:8px">AI анализ: решение стъпка по стъпка</button><div class="st" id="ao2" style="font-size:15px;color:var(--tx)"></div>
 <div class="st" id="ao">Въведи номер или снимай екрана с алармата. Разпознаването на текст от снимка изисква интернет.</div>
 <label>Добави аларма от твоите машини: номер; текст; решение</label><input id="aadd" placeholder="700123; Ниско налягане хидравлика; Провери помпата">
