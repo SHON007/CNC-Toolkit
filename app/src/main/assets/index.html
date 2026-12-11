@@ -5798,4 +5798,57 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function(){
+  if (window.__cncAutoWatchIntervalV1) return;
+  window.__cncAutoWatchIntervalV1 = true;
+
+  let timerId = null;
+
+  window.cncToggleAutoWatchInterval = function(ms) {
+    const intervalMs = Number(ms) || 1000;
+    const btn = document.getElementById("cnc-auto-watch-btn");
+    if (timerId) {
+      clearInterval(timerId);
+      timerId = null;
+      if (btn) btn.textContent = "⏱️ Авто-пращане: ИЗКЛ (1s)";
+      return false;
+    }
+    timerId = setInterval(() => {
+      if (typeof window.cncBuildWatchPacket === "function") {
+        const pkt = window.cncBuildWatchPacket("AUTO");
+        const title = `CNC 2D [AUTO] ${pkt.time}`;
+        const body = `X:${pkt.degX}° Y:${pkt.degY}° TILT:${pkt.tilt}° | xyz:(${pkt.x},${pkt.y},${pkt.z})`;
+        try {
+          if (window.Android && typeof window.Android.showNotification === "function") {
+            window.Android.showNotification(title, body);
+          }
+        } catch (_) {}
+        const st = document.getElementById("cnc-level-watch-status");
+        if (st) st.textContent = JSON.stringify(pkt);
+      }
+    }, intervalMs);
+    if (btn) btn.textContent = "⏱️ Авто-пращане: ВКЛ (1s)";
+    return true;
+  };
+
+  const iv = setInterval(() => {
+    const modal = document.getElementById("cnc-level-modal");
+    const sendBtn = document.getElementById("cnc-send-watch-btn");
+    if (modal && sendBtn && !document.getElementById("cnc-auto-watch-btn")) {
+      const autoBtn = document.createElement("button");
+      autoBtn.id = "cnc-auto-watch-btn";
+      autoBtn.type = "button";
+      autoBtn.textContent = "⏱️ Авто-пращане: ИЗКЛ (1s)";
+      autoBtn.style.cssText = "margin-top:6px;width:100%;padding:7px 10px;border-radius:8px;border:1px solid #06b6d4;background:#083344;color:#ecfeff;font-size:12px;font-weight:bold;";
+      autoBtn.addEventListener("click", () => window.cncToggleAutoWatchInterval(1000));
+      modal.insertBefore(autoBtn, sendBtn);
+      clearInterval(iv);
+    }
+  }, 200);
+  setTimeout(() => clearInterval(iv), 15000);
+})();
+</script>
+
 </body></html>

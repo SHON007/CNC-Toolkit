@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GT5 2D Level Skeleton</title>
+<style>
+  body { margin:0; background:#050811; color:#f8fafc; font-family:sans-serif; display:flex; flex-direction:column; align-items:center; justify-content:center; height:100vh; }
+  .dial { position:relative; width:210px; height:210px; border-radius:50%; border:2px solid #38bdf8; background:#0b1324; }
+  .h { position:absolute; left:0; right:0; top:50%; height:1px; background:rgba(148,163,184,.35); }
+  .v { position:absolute; top:0; bottom:0; left:50%; width:1px; background:rgba(148,163,184,.35); }
+  .dot { position:absolute; left:50%; top:50%; width:18px; height:18px; margin:-9px 0 0 -9px; border-radius:50%; background:#22c55e; transition:transform 70ms linear; }
+  .meta { margin-top:10px; font-size:12px; text-align:center; line-height:1.4; }
+</style>
+</head>
+<body>
+  <div class="dial"><div class="h"></div><div class="v"></div><div id="dot" class="dot"></div></div>
+  <div id="info" class="meta">X: 0.00° | Y: 0.00° | Наклон: 0.00°<br>Статус: WAIT | Време: --:--:--</div>
+  <script>
+    window.renderWatchLevelPacket = function(pkt) {
+      const x = Number(pkt.x || 0), y = Number(pkt.y || 0), z = Number(pkt.z || 0);
+      const degX = typeof pkt.degX === "number" ? pkt.degX : x;
+      const degY = typeof pkt.degY === "number" ? pkt.degY : y;
+      const tilt = typeof pkt.tilt === "number" ? pkt.tilt : Math.hypot(degX, degY);
+      const time = pkt.time || new Date().toLocaleTimeString("bg-BG");
+      const status = pkt.status || "LIVE";
+      const dx = Math.max(-85, Math.min(85, degX * 2.2));
+      const dy = Math.max(-85, Math.min(85, degY * 2.2));
+      document.getElementById("dot").style.transform = `translate(${dx}px, ${dy}px)`;
+      document.getElementById("info").innerHTML =
+        `X: ${degX.toFixed(2)}° | Y: ${degY.toFixed(2)}° | Наклон: ${tilt.toFixed(2)}°<br>` +
+        `xyz: (${x.toFixed(2)}, ${y.toFixed(2)}, ${z.toFixed(2)}) | ${status} | ${time}`;
+    };
+  </script>
+</body>
+</html>
