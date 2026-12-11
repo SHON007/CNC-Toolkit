@@ -140,29 +140,59 @@ function maint(){const ty=+$('ty').value,dT=$('tp').value-$('ta').value,n=+$('n'
  const k=f.filter(x=>x[1]).length;$('risk').textContent=k?`${k} риск${k>1?'а':''}`:'Без риск';$('risk').style.color=k?css('--rp'):'#6ad49b';
  $('ms').textContent=f.map(x=>(x[1]?'✖ ':'✔ ')+x[0]+'\n   '+x[2]).join('\n')+'\n\nПравила от набора AI4I 2020 (синтетични данни за фреза).'}
 document.querySelectorAll('#m input,#m select').forEach(i=>i.oninput=maint);maint();
-function removeCamFab(){const f=document.getElementById('cnc-cam-fab');if(f)f.remove();}async function cam(btn,v,done){if(v.srcObject){removeCamFab();try{const c=document.createElement('canvas');c.width=v.videoWidth||1280;c.height=v.videoHeight||720;const x=c.getContext('2d');if(x)x.drawImage(v,0,0);v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;v.style.display='none';if(btn.dataset.l)btn.textContent=btn.dataset.l;if(typeof done==='function')done(c.toDataURL('image/jpeg',0.85));}catch(err){console.warn('Capture error:',err);}return}try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:1920}});v.style.display='block';await v.play();if(!btn.dataset.l)btn.dataset.l=btn.textContent;removeCamFab();const fab=document.createElement('button');fab.id='cnc-cam-fab';fab.type='button';fab.textContent='Снимай';fab.style.cssText='position:fixed;right:20px;bottom:28px;width:52px;height:52px;padding:0;border-radius:50%;z-index:10002;border:none;background:#f59e0b;color:#111827;font-weight:700;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;';fab.onclick=()=>cam(btn,v,done);document.body.appendChild(fab);}catch(e){removeCamFab();if(btn&&btn.dataset.l)btn.textContent=btn.dataset.l;const sec=btn&&btn.closest?btn.closest('section'):null;const box=(typeof $==='function'&&$('#ao'))||(sec&&sec.querySelector('.st'))||null;if(box)box.textContent='Няма достъп до камерата: разреши я в Настройки → Приложения → CNC Toolkit.';else console.warn('Няма достъп до камерата');}}
-const AL={3000:['Аварийно спиране','Освободи бутона АВАРИЯ, провери предпазните врати, после RESET.'],
-2000:['PLC не отговаря (sign-of-life)','Провери PLC (STOP/RUN, батерия). Рестартирай машината; ако остане, сервиз.'],
-10208:['Продължи програмата с NC START','Информативна. Натисни NC START.'],
-10630:['Ос достига работната граница','Провери G25/G26 и нулевите точки. Изведи оста ръчно в обратна посока.'],
-10720:['Програмираната точка е зад софтуерния краен изключвател','Провери нулата (G54…), корекциите на инструмента и координатите в посочения блок.'],
-10870:['Не е зададена напречна ос за постоянна скорост на рязане','При G96 задай напречната ос (SCC[X]) или провери машинните данни.'],
-12080:['Синтактична грешка в блока','Отвори посочения блок и поправи записа.'],
-12550:['Името не е дефинирано или опцията липсва','Провери изписването на командата/променливата или дали опцията е активна.'],
-14011:['Програмата не съществува или се редактира','Провери името на подпрограмата и пътя; затвори редактора.'],
-17020:['Недопустим индекс на масив','Провери индекса на променливата в блока.'],
-21612:['Разрешението на регулатора е отнето при движение','Провери вратите, аварията и задвижванията. RESET и рестарт.'],
-25000:['Хардуерна грешка на енкодера','Провери кабела и куплунга на енкодера. При повторение: сервиз.'],
-25040:['Наблюдение при престой','Оста се отмества в покой: провери спирачката, натоварването и енкодера.'],
-25050:['Наблюдение на контура','Оста не следва зададеното: тежко рязане, заклинване или задвижване. Намали подаването, провери механиката.'],
-25080:['Наблюдение на позиционирането','Оста не стига позицията навреме: провери механиката и смазването.'],
-61000:['Няма активна корекция на инструмента','Програмирай T… D… преди цикъла.'],
-61001:['Стъпката на резбата е грешна','Провери параметъра за стъпка в цикъла.'],
-61101:['Равнината на референция е грешна','Провери RFP/SDIS/DP в цикъла.'],
-61445:['Провери ъгъла на държача','В корекцията на инструмента: за позиции на режещия ръб 1–4 ъгълът е от 90° до под 180°, за 5–8 е над 0° и под 90°.'],
-61446:['Провери ъгъла на пластината и задния ъгъл','Въведи ъгъла на пластината и задния ъгъл в корекцията на инструмента.'],
-61501:['Симулацията е активна','Нулирай симулацията, RESET и рестартирай програмата.']};
-let my={};try{my=JSON.parse(localStorage.al||'{}')}catch(e){}
+function removeCamFab(){const f=document.getElementById('cnc-cam-fab');if(f)f.remove();}async function cam(btn,v,done){
+  if(v && v.srcObject){
+    removeCamFab();
+    try{
+      const c=document.createElement('canvas');
+      c.width=v.videoWidth||1280;
+      c.height=v.videoHeight||720;
+      const x=c.getContext('2d');
+      if(x)x.drawImage(v,0,0,c.width,c.height);
+      v.srcObject.getTracks().forEach(t=>{try{t.stop();}catch(e){}});
+      v.srcObject=null;
+      v.style.display='none';
+      if(btn && btn.dataset && btn.dataset.l)btn.textContent=btn.dataset.l;
+      if(typeof done==='function')done(c);
+    }catch(err){
+      console.warn('Capture error:',err);
+    }
+    return;
+  }
+  try{
+    const stream=await navigator.mediaDevices.getUserMedia({
+      video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},
+      audio:false
+    });
+    v.srcObject=stream;
+    v.muted=true;
+    v.playsInline=true;
+    v.setAttribute('playsinline','');
+    v.style.display='block';
+    await new Promise(r=>{
+      if(v.readyState>=2 && v.videoWidth>0)return r();
+      const onReady=()=>{clearTimeout(tm);r();};
+      const tm=setTimeout(r,1500);
+      v.addEventListener('loadeddata',onReady,{once:true});
+      v.addEventListener('canplay',onReady,{once:true});
+    });
+    await v.play().catch(()=>{});
+    if(btn && !btn.dataset.l)btn.dataset.l=btn.textContent;
+    if(btn)btn.textContent='Снимай кадър';
+    removeCamFab();
+    const fab=document.createElement('button');
+    fab.type='button';
+    fab.id='cnc-cam-fab';
+    fab.textContent='Снимай';
+    fab.style.cssText='position:fixed;right:20px;bottom:28px;width:56px;height:56px;padding:0;border-radius:50%;z-index:10004;border:none;background:#f59e0b;color:#111827;font-weight:700;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;';
+    fab.onclick=()=>cam(btn,v,done);
+    document.body.appendChild(fab);
+  }catch(e){
+    removeCamFab();
+    if(btn && btn.dataset && btn.dataset.l)btn.textContent=btn.dataset.l;
+    console.warn('Camera start error:',e);
+  }
+}
 function al(q){q=String(q).trim().toUpperCase();const n=/^\d+$/.test(q)?+q:0,a=n&&(my[n]||AL[n]);if(a)return`${q}: ${a[0]}\nРешение: ${a[1]}`;
  const D=window.ALDB||{h:[],d:[]},d=D.d.find(x=>x.code.toUpperCase()==q);
  if(d)return`${d.code} (${d.brand}): ${d.title}\nПричини: ${d.causes.join('; ')}\nСтъпки:\n${d.steps.map((x,i)=>i+1+'. '+x).join('\n')}\nИзчистване: ${d.clear_condition||'RESET'}`;
@@ -4829,4 +4859,56 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
   };
 })();
 </script>
+
+<div id="cnc-qr-drawer" style="display:none;position:fixed;right:16px;bottom:148px;z-index:10005;width:240px;padding:10px;border-radius:10px;background:#111827;color:#f9fafb;border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 24px rgba(0,0,0,.55);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <span style="font-weight:700;font-size:13px;">QR скенер</span>
+    <button type="button" id="cnc-qr-hide" style="background:none;border:none;color:#f9fafb;font-size:16px;cursor:pointer;">Скрий ✕</button>
+  </div>
+  <button type="button" id="cnc-qr-open-cam" style="width:100%;padding:7px;border:none;border-radius:6px;background:#f59e0b;color:#111827;font-weight:700;cursor:pointer;margin-bottom:6px;">Включи / Спри QR</button>
+  <div style="display:flex;gap:6px;">
+    <input id="cnc-qr-quick-val" type="text" placeholder="IP:PORT или текст" style="flex:1;padding:5px 7px;border-radius:6px;border:1px solid #374151;background:#0f172a;color:#fff;font-size:12px;">
+    <button type="button" id="cnc-qr-quick-ok" style="padding:5px 9px;border:none;border-radius:6px;background:#2563eb;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">OK</button>
+  </div>
+</div>
+<button type="button" id="cnc-qr-toggle" title="Покажи/Скрий QR меню" style="position:fixed;right:16px;bottom:92px;width:48px;height:48px;border-radius:50%;z-index:10004;border:none;background:#2563eb;color:#fff;font-weight:700;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer;">QR</button>
+<script>
+(function(){
+  if (window.__cncQrDrawerInit) return;
+  window.__cncQrDrawerInit = true;
+  const toggle = document.getElementById('cnc-qr-toggle');
+  const drawer = document.getElementById('cnc-qr-drawer');
+  const hideBtn = document.getElementById('cnc-qr-hide');
+  const camBtn = document.getElementById('cnc-qr-open-cam');
+  const inp = document.getElementById('cnc-qr-quick-val');
+  const okBtn = document.getElementById('cnc-qr-quick-ok');
+
+  if (toggle && drawer) {
+    toggle.addEventListener('click', () => {
+      drawer.style.display = (drawer.style.display === 'none' || !drawer.style.display) ? 'block' : 'none';
+    });
+  }
+  if (hideBtn && drawer) {
+    hideBtn.addEventListener('click', () => { drawer.style.display = 'none'; });
+  }
+  if (camBtn) {
+    camBtn.addEventListener('click', () => {
+      const origStart = document.getElementById('cnc-qr-start-btn');
+      if (origStart) origStart.click();
+    });
+  }
+  if (okBtn && inp) {
+    okBtn.addEventListener('click', () => {
+      const target = document.getElementById('cnc-qr-input');
+      const origApply = document.getElementById('cnc-qr-apply-btn');
+      if (target) {
+        target.value = inp.value;
+        target.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      if (origApply) origApply.click();
+    });
+  }
+})();
+</script>
+
 </body></html>
