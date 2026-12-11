@@ -3869,8 +3869,10 @@ function computeSpeedsAndFeeds(cfg) {
   const dia = posNum(cfg.dia, 12, 0.1, 2000);
   const teeth = Math.round(posNum(cfg.teeth, 4, 1, 128));
   const fz = posNum(cfg.fz, 0.08, 0.001, 20);
-  const rpm = Math.round((1000 * vc) / (Math.PI * dia));
-  const feedRate = Math.round(fz * teeth * rpm);
+  const rawRpm = Math.round((1000 * vc) / (Math.PI * dia));
+  const rpm = Number.isFinite(rawRpm) ? rawRpm : 0;
+  const rawFeed = Math.round(fz * teeth * rpm);
+  const feedRate = Number.isFinite(rawFeed) ? rawFeed : 0;
   return { vc, dia, teeth, fz, rpm, feedRate };
 }
 

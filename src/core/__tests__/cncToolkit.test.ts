@@ -291,3 +291,18 @@ console.log('Next suite check passed.');
   if (!__readmeR3.includes("Travel Guard") || !__readmeR3.includes("Offline AI")) throw new Error("Missing README sections");
   console.log("Review R3 bridge & README checks passed.");
 })();
+
+// --- Review R5 Final Invariants Checks ---
+(function(){
+  const __fsR5 = require("node:fs");
+  const __pathR5 = require("node:path");
+  const __htmlR5 = __fsR5.readFileSync(__pathR5.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  const __readmeR5 = __fsR5.readFileSync(__pathR5.resolve(process.cwd(), "README.md"), "utf8");
+  if (!__htmlR5.includes("dedupedKb") || !__htmlR5.includes("Number.isFinite(rpm)")) {
+    throw new Error("Missing R5 hardening checks in index.html");
+  }
+  if (!__readmeR5.trim() || !__readmeR5.includes("MainActivity.java") || !__readmeR5.includes("Travel Guard")) {
+    throw new Error("README.md missing expected content");
+  }
+  console.log("Review R5 final invariants checks passed.");
+})();
