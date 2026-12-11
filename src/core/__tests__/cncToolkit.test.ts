@@ -82,3 +82,75 @@ assert.equal(parsedSnap.tasks.length, 1);
 assert.deepEqual(loadFromStorage("non_existent_key_test", { ok: true }), { ok: true });
 
 console.log("All CNC-Toolkit core unit tests passed.");
+
+// --- Extended UI & Sources Catalog Checks ---
+import fs from 'node:fs';
+import path from 'node:path';
+const __assetsHtml = fs.readFileSync(path.resolve(process.cwd(), 'app/src/main/assets/index.html'), 'utf8');
+if (!__assetsHtml.includes('id="cnc-precision-suite"')) {
+  throw new Error('Expected cnc-precision-suite in app/src/main/assets/index.html');
+}
+const __catalog = JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'app/src/main/assets/sources_catalog.json'), 'utf8'));
+if (!__catalog || !Array.isArray(__catalog.repos) || __catalog.repos.length === 0) {
+  throw new Error('Expected non-empty repos list in app/src/main/assets/sources_catalog.json');
+}
+console.log('Extended UI & sources_catalog checks passed. Repos:', __catalog.repos.length);
+
+// --- Precision Suite & Catalog Breakdown Checks ---
+import __fs from 'node:fs';
+import __path from 'node:path';
+const __html = __fs.readFileSync(__path.resolve(process.cwd(), 'app/src/main/assets/index.html'), 'utf8');
+if (!__html.includes('id="cnc-precision-suite"')) throw new Error('Missing cnc-precision-suite in index.html');
+const __cat = JSON.parse(__fs.readFileSync(__path.resolve(process.cwd(), 'app/src/main/assets/sources_catalog.json'), 'utf8'));
+if (!__cat || !Array.isArray(__cat.repos) || __cat.repos.length === 0 || !__cat.extensionsBreakdown) throw new Error('Invalid sources_catalog.json structure');
+console.log('Precision suite & catalog breakdown checks passed. Repos:', __cat.repos.length);
+
+// --- Next Suite Checks ---
+import __fsNext from 'node:fs';
+import __pathNext from 'node:path';
+const __htmlNext = __fsNext.readFileSync(__pathNext.resolve(process.cwd(), 'app/src/main/assets/index.html'), 'utf8');
+if (!__htmlNext.includes('id="cnc-next-suite"')) throw new Error('Missing cnc-next-suite in app/src/main/assets/index.html');
+console.log('Next suite check passed.');
+
+// --- Final Analytics Checks ---
+(function(){
+  const __fsFin = require("node:fs");
+  const __pathFin = require("node:path");
+  const __htmlFin = __fsFin.readFileSync(__pathFin.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  if (!__htmlFin.includes("id=\"cnc-final-analytics\"")) throw new Error("Missing cnc-final-analytics in app/src/main/assets/index.html");
+  console.log("Final analytics check passed.");
+})();
+
+// --- Cloud-CNC Bridge Checks ---
+(function(){
+  const __fsCc = require("node:fs");
+  const __pathCc = require("node:path");
+  const __htmlCc = __fsCc.readFileSync(__pathCc.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  if (!__htmlCc.includes("id=\"cnc-cloud-cnc-bridge\"")) throw new Error("Missing cnc-cloud-cnc-bridge in app/src/main/assets/index.html");
+  console.log("Cloud-CNC bridge check passed.");
+})();
+
+// --- Full Diagnostics Checks ---
+(function(){
+  const __fsDiag = require("node:fs");
+  const __pathDiag = require("node:path");
+  const __htmlDiag = __fsDiag.readFileSync(__pathDiag.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  if (!__htmlDiag.includes("id=\"cnc-full-diagnostics\"")) throw new Error("Missing cnc-full-diagnostics in app/src/main/assets/index.html");
+  console.log("Full diagnostics check passed.");
+})();
+
+
+
+
+
+// --- Unified Workbench Review Checks ---
+(function(){
+  const __fsObs = require("node:fs");
+  const __pathObs = require("node:path");
+  const __htmlObs = __fsObs.readFileSync(__pathObs.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  if (!__htmlObs.includes("id=\"cnc-unified-workbench\"")) throw new Error("Missing cnc-unified-workbench");
+  if (!__htmlObs.includes("function escapeHtml(")) throw new Error("Missing escapeHtml helper");
+  if (!__htmlObs.includes("safeNc.split(/\\r?\\n/)")) throw new Error("Broken split regex in index.html");
+  if (!__htmlObs.includes("requestAnimationFrame")) throw new Error("Missing requestAnimationFrame");
+  console.log("Observation fixes and regex checks passed.");
+})();
