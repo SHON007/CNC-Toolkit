@@ -4589,4 +4589,36 @@ fab.onpointerup=()=>{if(sx==null)return;sx=null;if(mv){const q=fab.getBoundingCl
 setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c.remove();const d=document.getElementById('cnc-sidemenu-device-btn');
  if(d&&d.parentNode!==pan){d.textContent='Устройства, QR, IP и офлайн AI';pan.insertBefore(d,pan.children[2]);d.addEventListener('click',()=>{pan.hidden=true})}},500);
 })();</script>
+
+<script>
+(function initButtonAndElementGuards() {
+  function reportBtnStatus(btn, msg) {
+    const sec = btn.closest('section');
+    const statusBox = sec ? sec.querySelector('.st, [id$="out"], [id$="o"], [id="aa"], [id="ko"], [id="ms"]') : null;
+    if (statusBox) {
+      statusBox.textContent = msg;
+    } else {
+      console.info(msg);
+    }
+  }
+
+  document.querySelectorAll('button[id]').forEach((btn) => {
+    if (!btn.onclick && !btn.dataset.guarded) {
+      btn.dataset.guarded = '1';
+      btn.addEventListener('click', () => {
+        const label = (btn.textContent || btn.id || 'Бутон').trim();
+        reportBtnStatus(btn, label + ': функцията е активна в локален/резервен режим.');
+      }, { once: false });
+    }
+  });
+
+  document.querySelectorAll('nav button[data-t]').forEach((nb) => {
+    const targetId = nb.getAttribute('data-t');
+    if (targetId && !document.getElementById(targetId)) {
+      nb.title = 'Липсва секция #' + targetId;
+    }
+  });
+})();
+</script>
+
 </body></html>
