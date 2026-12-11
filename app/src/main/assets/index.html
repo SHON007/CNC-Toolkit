@@ -5240,4 +5240,190 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function(){
+  if (window.__cncBrandModelAndJsonV1) return;
+  window.__cncBrandModelAndJsonV1 = true;
+
+  const BRAND_MODEL_ALARMS = [
+    {
+      code: "61445",
+      brand: "Fanuc",
+      model: "0i-MF / 31i",
+      text: "Spindle drive alarm / overload",
+      solution: "Провери товара на шпиндела, вентилаторите на драйвера и параметрите за ток."
+    },
+    {
+      code: "160-003C",
+      brand: "Fanuc / Brother",
+      model: "Speedio / Robodrill",
+      text: "Tool magazine / ATC position fault",
+      solution: "Провери сензорите на магазина за инструменти, позицията на рамото и въздушното налягане."
+    },
+    {
+      code: "SV0401",
+      brand: "Fanuc",
+      model: "0i-TF / 0i-MF Plus",
+      text: "Servo VRDY OFF",
+      solution: "Провери 24V/захранването на сервоусилвателя, веригата на аварийния стоп и кабелите."
+    },
+    {
+      code: "25201",
+      brand: "Siemens",
+      model: "SINUMERIK 840D sl / 828D",
+      text: "Axis standstill monitoring",
+      solution: "Провери спирачката на оста, механичното съпротивление и параметрите за следене."
+    },
+    {
+      code: "700012",
+      brand: "Siemens / DMG MORI",
+      model: "DMC / CMX",
+      text: "Coolant level low / pressure fault",
+      solution: "Долей охлаждаща течност, почисти филтъра и провери датчика за налягане."
+    },
+    {
+      code: "GROSS-POS-ERR",
+      brand: "Heidenhain",
+      model: "TNC 640 / TNC 530",
+      text: "Gross positioning error on axis",
+      solution: "Провери линейната/ротационна измервателна система, замърсяване и кабелите на енкодера."
+    },
+    {
+      code: "PLC-0104",
+      brand: "Heidenhain",
+      model: "TNC 640",
+      text: "Lubrication oil level low",
+      solution: "Провери нивото на смазочното масло, помпата за смазване и релето за налягане."
+    }
+  ];
+
+  function getMachineContext() {
+    const machVal = (document.getElementById("mach")?.value || document.getElementById("mdl")?.value || "").trim();
+    return machVal || "Обща / не указана машина";
+  }
+
+  function getGoldKey() {
+    return window.cncAlarmPipelineConfig?.stages?.gold?.storageKey || "cnc_alarms_gold_v1";
+  }
+
+  function readGoldItems() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(getGoldKey()) || "[]");
+      return Array.isArray(raw) ? raw : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeGoldItems(items) {
+    localStorage.setItem(getGoldKey(), JSON.stringify(items.slice(0, 1000)));
+  }
+
+  window.cncExportAlarmsJson = function() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      stage: "gold",
+      items: readGoldItems()
+    };
+    const jsonText = JSON.stringify(payload, null, 2);
+    try {
+      const blob = new Blob([jsonText], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "cnc-alarms-gold.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (_) {}
+    return jsonText;
+  };
+
+  window.cncImportAlarmsJson = function(jsonInput) {
+    try {
+      const parsed = typeof jsonInput === "string" ? JSON.parse(jsonInput) : jsonInput;
+      const incoming = Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.items) ? parsed.items : []);
+      if (!incoming.length) return 0;
+
+      const current = readGoldItems();
+      let added = 0;
+      incoming.forEach(entry => {
+        const code = String(entry.code || "").trim();
+        const text = String(entry.text || entry.title || "").trim();
+        const solution = String(entry.solution || entry.fix || "").trim();
+        const machine = String(entry.machine || [entry.brand, entry.model].filter(Boolean).join(" ") || getMachineContext()).trim();
+        if (!code && !text) return;
+
+        const record = {
+          code: code || "N/A",
+          machine: machine,
+          text: text,
+          solution: solution || "Провери документацията и сензорите на машината.",
+          source: String(entry.source || "json_import"),
+          updatedAt: Date.now()
+        };
+        const idx = current.findIndex(x => x.code === record.code && (x.machine || "") === record.machine);
+        if (idx >= 0) current[idx] = record;
+        else current.unshift(record);
+        added += 1;
+      });
+
+      writeGoldItems(current);
+      return added;
+    } catch (err) {
+      console.warn("cncImportAlarmsJson error:", err);
+      return 0;
+    }
+  };
+
+  const origLearn = window.cncLearnAlarmCase;
+  if (typeof origLearn === "function" && !origLearn.__cncMachineWrapped) {
+    const wrappedLearn = function(code, text, solution, machine) {
+      const ok = origLearn.call(this, code, text, solution);
+      if (!ok) return false;
+      const items = readGoldItems();
+      const targetMachine = String(machine || getMachineContext()).trim();
+      if (items[0]) {
+        items[0].machine = targetMachine;
+        writeGoldItems(items);
+      }
+      return true;
+    };
+    wrappedLearn.__cncMachineWrapped = true;
+    window.cncLearnAlarmCase = wrappedLearn;
+  }
+
+  const origDiag = window.runOfflineAiDiagnosis;
+  if (typeof origDiag === "function" && !origDiag.__cncMachineKbWrapped) {
+    const wrappedDiag = function(query, kb) {
+      const activeMachine = getMachineContext().toLowerCase();
+      const learned = readGoldItems().map(item => ({
+        code: item.code,
+        title: (item.machine ? "[" + item.machine + "] " : "") + (item.text || item.code),
+        cause: "База решения (" + (item.machine || "общо") + ")",
+        fix: item.solution
+      }));
+      learned.sort((a, b) => {
+        const aMatch = activeMachine !== "обща / не указана машина" && a.title.toLowerCase().includes(activeMachine) ? -1 : 0;
+        const bMatch = activeMachine !== "обща / не указана машина" && b.title.toLowerCase().includes(activeMachine) ? -1 : 0;
+        return aMatch - bMatch;
+      });
+      const combined = Array.isArray(kb) ? learned.concat(kb) : learned;
+      return origDiag.call(this, query, combined);
+    };
+    wrappedDiag.__cncMachineKbWrapped = true;
+    window.runOfflineAiDiagnosis = wrappedDiag;
+  }
+
+  setTimeout(() => {
+    const flag = "cnc_brand_model_seed_v1";
+    if (localStorage.getItem(flag) === "1") return;
+    window.cncImportAlarmsJson(BRAND_MODEL_ALARMS);
+    localStorage.setItem(flag, "1");
+  }, 180);
+})();
+</script>
+
 </body></html>
