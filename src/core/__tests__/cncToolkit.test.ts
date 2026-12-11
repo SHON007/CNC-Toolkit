@@ -252,6 +252,7 @@ console.log('Next suite check passed.');
   console.log("Review R2 hardened extensions checks passed.");
 })();
 
+
 // --- Review Hardened Extensions Checks ---
 (function(){
   const __fsRev = require("node:fs");
@@ -262,7 +263,10 @@ console.log('Next suite check passed.');
     "isValidHost",
     "setInputIfNotFocused",
     "loadNormalizedDevState",
+    "loadNormalizedRfCfg",
+    "cnc-rf-reset-btn",
     "MAX_OFFLINE_KB",
+    "MAX_KB_TEXT_LEN",
     "cnc-open-materializr-btn",
     "cnc-open-anything-llm-btn",
     "cnc-open-machining-calc-btn",

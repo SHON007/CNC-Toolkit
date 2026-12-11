@@ -7,8 +7,8 @@
 ## 1. Architecture & Core Components
 
 - **Android Host App (app/src/main/java/bg/cnctoolkit/MainActivity.java):** Hosts the web workbench inside Android and handles multi-file / URI selection safely using ClipData.getItemAt(i).getUri() with null checks.
-- **Unified Web Workbench (app/src/main/assets/index.html):** Provides safe HTML escaping (escapeHtml), motion and cycle interpretation, controller diagnostics and alarm lookups (including Heidenhain and SINUMERIK), digital twin views, analytics, speeds & feeds calculation, stock travel guard checks, strict IPv4/host/protocol validation, focus-safe rendering, and an external sources catalog (app/src/main/assets/sources_catalog.json).
-- **Core & Test Suite (src/core/__tests__/):** Includes automated checks in cncToolkit.test.ts and unifiedIntelligenceEngine.test.ts covering core logic, catalogs, UI controls, simulation extensions, import/export, speeds & feeds, stock guard checks, lifecycle cleanup, storage normalization, and external links.
+- **Unified Web Workbench (app/src/main/assets/index.html):** Provides safe HTML escaping (escapeHtml), motion and cycle interpretation, controller diagnostics and alarm lookups (including Heidenhain and SINUMERIK), digital twin views, analytics, speeds & feeds calculation, stock travel guard checks, strict IPv4/host/protocol validation, focus-safe rendering, cached DOM lookups, and an external sources catalog (app/src/main/assets/sources_catalog.json).
+- **Core & Test Suite (src/core/__tests__/):** Includes automated checks in cncToolkit.test.ts and unifiedIntelligenceEngine.test.ts covering core logic, catalogs, UI controls, simulation extensions, import/export, speeds & feeds, stock guard checks, lifecycle cleanup, storage type normalization, and external links.
 
 ---
 
@@ -28,15 +28,15 @@
 - **Workpiece & Visual Controls:** Configure stock dimensions Width (W, 10-5000 mm), Depth (D, 10-5000 mm), and Height (H, 1-2000 mm), select stock material (Steel, Aluminum, Brass, Titanium), toggle Wireframe mode (#cnc-wireframe-cb), and enable Compact Simulation height with bounded point rendering (MAX_SIM_POINTS) and requestAnimationFrame animation.
 
 ### 2.3. Speeds & Feeds Calculator and Stock Travel Guard (#cnc-rpm-feed-guard-panel)
-- **Speeds & Feeds Calculator (#cnc-calc-vc, #cnc-calc-dia, #cnc-calc-teeth, #cnc-calc-fz, #cnc-calc-run-btn):** Computes spindle speed (RPM) from cutting speed (Vc) and diameter (D), and feed rate (mm/min) from tooth load (fz) and flute/tooth count (z), persisting inputs in localStorage without interrupting active input focus.
-- **Stock Travel Limit Guard (#cnc-guard-maxx, #cnc-guard-maxy, #cnc-guard-maxz, #cnc-guard-check-btn):** Compares workpiece dimensions (W, D, H) against machine travel limits (Max X, Max Y, Max Z) and flags any axis over-travel.
+- **Speeds & Feeds Calculator (#cnc-calc-vc, #cnc-calc-dia, #cnc-calc-teeth, #cnc-calc-fz, #cnc-calc-run-btn, #cnc-rf-reset-btn):** Computes spindle speed (RPM) from cutting speed (Vc) and diameter (D), and feed rate (mm/min) from tooth load (fz) and flute/tooth count (z), persisting inputs in localStorage without interrupting active input focus, with one-click default reset.
+- **Stock Travel Limit Guard (#cnc-guard-maxx, #cnc-guard-maxy, #cnc-guard-maxz, #cnc-guard-check-btn):** Compares workpiece dimensions (W, D, H) against machine travel limits (Max X, Max Y, Max Z) across the active simulation mode and flags any axis over-travel.
 
 ### 2.4. Sidemenu Device Controls, QR Camera, IP Link & Offline AI (#cnc-sidemenu-device-btn)
 - **Bluetooth & Wi-Fi Toggles (#cnc-bt-toggle-btn, #cnc-wifi-toggle-btn):** Toggle Bluetooth and Wi-Fi states and bridge to Android hooks safely when available.
 - **Bluetooth Device Pairing (#cnc-bt-device-select, #cnc-bt-scan-btn, #cnc-bt-connect-btn):** Scan, select, and connect to Bluetooth CNC/serial/pendant devices with explicit status feedback.
-- **QR Camera Scanner (#cnc-qr-start-btn, #cnc-qr-stop-btn, #cnc-qr-apply-btn):** Start/stop camera preview (facingMode environment), scan QR codes via BarcodeDetector when supported, release camera resources on visibilitychange, and apply validated endpoints to IP connection settings.
+- **QR Camera Scanner (#cnc-qr-start-btn, #cnc-qr-stop-btn, #cnc-qr-apply-btn):** Start/stop camera preview (facingMode environment), scan QR codes via BarcodeDetector when supported, release camera resources in a finally block and on visibilitychange, and apply validated endpoints to IP connection settings.
 - **IP CNC / Server Connection (#cnc-ip-proto, #cnc-ip-host, #cnc-ip-port, #cnc-ip-connect-btn, #cnc-ip-disconnect-btn):** Validate IPv4/hostname, port, and allowed protocols (http, https, ws, wss, tcp) for a CNC controller or server.
-- **Offline AI Assistant (#cnc-offline-ai-query, #cnc-offline-ai-run-btn, #cnc-offline-ai-save-btn):** Diagnose CNC alarms/errors and get step-by-step solutions with zero network connectivity, with bounded custom case storage (up to 100 entries) in localStorage.
+- **Offline AI Assistant (#cnc-offline-ai-query, #cnc-offline-ai-run-btn, #cnc-offline-ai-save-btn):** Diagnose CNC alarms/errors and get step-by-step solutions with zero network connectivity, with bounded custom case storage (up to 100 entries, length-capped) in localStorage.
 
 ---
 
