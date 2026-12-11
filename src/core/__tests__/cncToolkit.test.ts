@@ -320,3 +320,5 @@ const __hAll = require("node:fs").readFileSync(require("node:path").resolve(proc
 const __hLgm = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hLgm.includes("cnc-lathe-gm-guard-box") || !__hLgm.includes("CNC_GM_ALARMS")) throw new Error("Missing Lathe/GM/Guard helper"); console.log("Lathe, G/M & Guard helper check passed.");
 
 const __hSs = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hSs.includes("cnc-export-setup-sheet-btn") || !__hSs.includes("cnc-setup-sheet.json")) throw new Error("Missing Setup Sheet export"); console.log("Setup Sheet JSON export check passed.");
+
+const __hR8 = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hR8.includes("__cncRefreshAllHelpers") || !__hR8.includes("__cncApplyFieldHints")) throw new Error("Missing R8 polish helpers"); console.log("R8 polish & hints check passed.");

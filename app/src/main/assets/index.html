@@ -1022,6 +1022,52 @@ const CNC_MAT_PRESETS = {
   }
   document.addEventListener('DOMContentLoaded', mountSetupSheetExport);
   if (document.readyState !== 'loading') mountSetupSheetExport();
+  function __cncRefreshAllHelpers() {
+    ['cnc-thread-pitch-inp', 'cnc-cut-len-inp'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    ['cnc-ap-depth-inp', 'cnc-tot-depth-inp'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    const gmEl = document.getElementById('cnc-lathe-gm-out');
+    const tEl = document.getElementById('cnc-taper-d1');
+    if (tEl) tEl.dispatchEvent(new Event('input', { bubbles: true }));
+    const w = Number(document.getElementById('cnc-stock-w')?.value) || 0;
+    const d = Number(document.getElementById('cnc-stock-d')?.value) || 0;
+    const h = Number(document.getElementById('cnc-stock-h')?.value) || 0;
+    const mx = Number(document.getElementById('cnc-guard-maxx')?.value) || 0;
+    const my = Number(document.getElementById('cnc-guard-maxy')?.value) || 0;
+    const mz = Number(document.getElementById('cnc-guard-maxz')?.value) || 0;
+    const over = [];
+    if (mx > 0 && w > mx) over.push('X +' + (w - mx).toFixed(1) + 'mm');
+    if (my > 0 && d > my) over.push('Y +' + (d - my).toFixed(1) + 'mm');
+    if (mz > 0 && h > mz) over.push('Z +' + (h - mz).toFixed(1) + 'mm');
+    if (gmEl && over.length) gmEl.textContent = gmEl.textContent + ' | Guard: ' + over.join(', ');
+  }
+  function __cncApplyFieldHints() {
+    const hints = {
+      'cnc-thread-pitch-inp': 'Pitch (mm)',
+      'cnc-cut-len-inp': 'Cut length (mm)',
+      'cnc-ap-depth-inp': 'ap depth (mm)',
+      'cnc-tot-depth-inp': 'Total depth (mm)',
+      'cnc-taper-d1': 'Taper D1 (mm)',
+      'cnc-taper-d2': 'Taper D2 (mm)',
+      'cnc-taper-len': 'Taper length (mm)'
+    };
+    Object.entries(hints).forEach(([id, label]) => {
+      const el = document.getElementById(id);
+      if (el) { el.placeholder = label; el.title = label; }
+    });
+    const matSel = document.getElementById('cnc-mat-preset-select');
+    const toolSel = document.getElementById('cnc-tool-preset-select');
+    if (matSel && !matSel.dataset.cncBound) { matSel.dataset.cncBound = '1'; matSel.addEventListener('change', () => setTimeout(__cncRefreshAllHelpers, 0)); }
+    if (toolSel && !toolSel.dataset.cncBound) { toolSel.dataset.cncBound = '1'; toolSel.addEventListener('change', () => setTimeout(__cncRefreshAllHelpers, 0)); }
+    __cncRefreshAllHelpers();
+  }
+  document.addEventListener('DOMContentLoaded', __cncApplyFieldHints);
+  if (document.readyState !== 'loading') __cncApplyFieldHints();
   if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => setTimeout(mountMultiModelSim, 50));
 } else {
