@@ -958,6 +958,36 @@ const CNC_MAT_PRESETS = {
   }
   document.addEventListener('DOMContentLoaded', mountExtendedCncHelpers);
   if (document.readyState !== 'loading') mountExtendedCncHelpers();
+  const CNC_GM_ALARMS = {
+    G00: 'G00 Rapid positioning — verify safe Z/clearance before move',
+    G01: 'G01 Linear interpolation — check feed F and tool offset',
+    G83: 'G83 Deep hole peck drilling — verify peck Q and retract R',
+    G96: 'G96 Constant surface speed (CSS) — verify G50 max RPM clamp',
+    M06: 'M06 Tool change — verify tool pocket, length H and spindle stop',
+    ALM_OT: 'Over-travel / Axis limit — check soft/hard travel & stock size'
+  };
+  function mountLatheGmGuard() {
+    const panel = document.getElementById('cnc-rpm-feed-guard-panel');
+    if (!panel || document.getElementById('cnc-lathe-gm-guard-box')) return;
+    const box = document.createElement('div'); box.id = 'cnc-lathe-gm-guard-box';
+    const d1Inp = document.createElement('input'); d1Inp.id = 'cnc-taper-d1'; d1Inp.type = 'number'; d1Inp.step = '0.5'; d1Inp.value = '40';
+    const d2Inp = document.createElement('input'); d2Inp.id = 'cnc-taper-d2'; d2Inp.type = 'number'; d2Inp.step = '0.5'; d2Inp.value = '30';
+    const lenInp = document.createElement('input'); lenInp.id = 'cnc-taper-len'; lenInp.type = 'number'; lenInp.step = '1'; lenInp.value = '50';
+    const gmSel = document.createElement('select'); gmSel.id = 'cnc-gm-ref-select';
+    Object.keys(CNC_GM_ALARMS).forEach((k) => { const o = document.createElement('option'); o.value = k; o.textContent = k; gmSel.appendChild(o); });
+    const out = document.createElement('div'); out.id = 'cnc-lathe-gm-out';
+    const run = () => {
+      const d1 = Number(d1Inp.value) || 40, d2 = Number(d2Inp.value) || 30, l = Math.max(0.1, Number(lenInp.value) || 50);
+      const taperHalfDeg = (Math.atan((d1 - d2) / (2 * l)) * 180) / Math.PI;
+      const w = Number(document.getElementById('cnc-stock-w')?.value) || 0, mx = Number(document.getElementById('cnc-guard-maxx')?.value) || 0;
+      const exX = mx > 0 && w > mx ? (' | OVER X +' + (w - mx).toFixed(1) + 'mm') : '';
+      out.textContent = 'Taper α/2: ' + taperHalfDeg.toFixed(2) + '°' + exX + ' | ' + (CNC_GM_ALARMS[gmSel.value] || '');
+    };
+    [d1Inp, d2Inp, lenInp, gmSel].forEach((el) => { el.addEventListener('input', run); el.addEventListener('change', run); });
+    run(); box.append(d1Inp, d2Inp, lenInp, gmSel, out); panel.appendChild(box);
+  }
+  document.addEventListener('DOMContentLoaded', mountLatheGmGuard);
+  if (document.readyState !== 'loading') mountLatheGmGuard();
   if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => setTimeout(mountMultiModelSim, 50));
 } else {

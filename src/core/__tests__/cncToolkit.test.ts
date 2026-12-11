@@ -316,3 +316,5 @@ const __hTh = require("node:fs").readFileSync(require("node:path").resolve(proce
 const __hRec = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hRec.includes("__cncCalcFeedFromDia")) throw new Error("Missing RPM-linked feed calculation"); console.log("Recommendations check passed.");
 
 const __hAll = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hAll.includes("cnc-ap-depth-inp") || !__hAll.includes("ti_6al4v") || !__hAll.includes("face_50_5z")) throw new Error("Missing full CNC extensions"); console.log("Full CNC extensions check passed.");
+
+const __hLgm = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hLgm.includes("cnc-lathe-gm-guard-box") || !__hLgm.includes("CNC_GM_ALARMS")) throw new Error("Missing Lathe/GM/Guard helper"); console.log("Lathe, G/M & Guard helper check passed.");
