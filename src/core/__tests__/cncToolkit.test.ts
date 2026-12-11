@@ -154,3 +154,20 @@ console.log('Next suite check passed.');
   if (!__htmlObs.includes("requestAnimationFrame")) throw new Error("Missing requestAnimationFrame");
   console.log("Observation fixes and regex checks passed.");
 })();
+
+
+
+// --- Settings Menu Checks ---
+(function(){
+  const __fsSet = require("node:fs");
+  const __pathSet = require("node:path");
+  const __htmlSet = __fsSet.readFileSync(__pathSet.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  if (!__htmlSet.includes("cnc-settings-panel")) throw new Error("Missing cnc-settings-panel");
+  if (!__htmlSet.includes("cnc-set-lang")) throw new Error("Missing language selector");
+  if (!__htmlSet.includes("cnc-set-font")) throw new Error("Missing font size selector");
+  if (!__htmlSet.includes("cnc-set-ctrl")) throw new Error("Missing controller selector");
+  if (!__htmlSet.includes("cnc-set-theme")) throw new Error("Missing theme selector");
+  if (!__htmlSet.includes("cnc-set-axes")) throw new Error("Missing axes selector");
+  if (!__htmlSet.includes("cnc-set-view")) throw new Error("Missing view selector");
+  console.log("Settings menu checks passed.");
+})();

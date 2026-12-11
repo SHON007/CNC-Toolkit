@@ -2929,4 +2929,397 @@ if (document.readyState === 'loading') {
 } else {
   setTimeout(mountUnifiedWorkbench, 140);
 }
+})();</script><script id="cnc-settings-menu">(function(){
+const STORAGE_KEY = 'cnc_toolkit_user_settings_v2';
+const DEFAULTS = {
+  lang: 'bg',
+  fontSize: 'md',
+  controller: 'auto',
+  theme: 'dark',
+  axes: '3-axis',
+  viewMode: 'iso-3d',
+  compactSim: false
+};
+
+const I18N = {
+  bg: {
+    title: 'Меню за настройки',
+    lang: 'Език:',
+    font: 'Шрифт:',
+    ctrl: 'Контролер:',
+    theme: 'Тема:',
+    axes: 'Оси:',
+    view: 'Изглед:',
+    compact: 'Компактна симулация',
+    reset: 'Подразбиране',
+    toggle: 'Скрий / Покажи',
+    active: 'Активни настройки:'
+  },
+  en: {
+    title: 'Settings Menu',
+    lang: 'Language:',
+    font: 'Font size:',
+    ctrl: 'Controller:',
+    theme: 'Theme:',
+    axes: 'Axes:',
+    view: 'View:',
+    compact: 'Compact simulation',
+    reset: 'Reset',
+    toggle: 'Hide / Show',
+    active: 'Active settings:'
+  },
+  de: {
+    title: 'Einstellungsmenü',
+    lang: 'Sprache:',
+    font: 'Schriftgröße:',
+    ctrl: 'Steuerung:',
+    theme: 'Design:',
+    axes: 'Achsen:',
+    view: 'Ansicht:',
+    compact: 'Kompakte Simulation',
+    reset: 'Zurücksetzen',
+    toggle: 'Ein-/Ausblenden',
+    active: 'Aktive Einstellungen:'
+  },
+  fr: {
+    title: 'Menu des paramètres',
+    lang: 'Langue :',
+    font: 'Police :',
+    ctrl: 'Commande :',
+    theme: 'Thème :',
+    axes: 'Axes :',
+    view: 'Vue :',
+    compact: 'Simulation compacte',
+    reset: 'Réinitialiser',
+    toggle: 'Masquer / Afficher',
+    active: 'Paramètres actifs :'
+  },
+  es: {
+    title: 'Menú de ajustes',
+    lang: 'Idioma:',
+    font: 'Fuente:',
+    ctrl: 'Control:',
+    theme: 'Tema:',
+    axes: 'Ejes:',
+    view: 'Vista:',
+    compact: 'Simulación compacta',
+    reset: 'Restablecer',
+    toggle: 'Ocultar / Mostrar',
+    active: 'Ajustes activos:'
+  },
+  it: {
+    title: 'Menu impostazioni',
+    lang: 'Lingua:',
+    font: 'Carattere:',
+    ctrl: 'Controllo:',
+    theme: 'Tema:',
+    axes: 'Assi:',
+    view: 'Vista:',
+    compact: 'Simulazione compatta',
+    reset: 'Ripristina',
+    toggle: 'Nascondi / Mostra',
+    active: 'Impostazioni attive:'
+  }
+};
+
+const THEMES = {
+  dark: {
+    panelBg: 'rgba(15,23,42,0.88)',
+    panelFg: '#f1f5f9',
+    border: 'rgba(56,189,248,0.42)',
+    inputBg: '#0b1120',
+    inputFg: '#ffffff'
+  },
+  light: {
+    panelBg: 'rgba(248,250,252,0.96)',
+    panelFg: '#0f172a',
+    border: 'rgba(2,132,199,0.45)',
+    inputBg: '#ffffff',
+    inputFg: '#0f172a'
+  },
+  'high-contrast': {
+    panelBg: '#000000',
+    panelFg: '#fef08a',
+    border: '#facc15',
+    inputBg: '#111111',
+    inputFg: '#fef08a'
+  }
+};
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function loadSettings() {
+  try {
+    const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
+    if (!raw) return Object.assign({}, DEFAULTS);
+    const parsed = JSON.parse(raw);
+    return Object.assign({}, DEFAULTS, parsed && typeof parsed === 'object' ? parsed : {});
+  } catch (_) {
+    return Object.assign({}, DEFAULTS);
+  }
+}
+
+function saveSettings(cfg) {
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    }
+  } catch (_) {}
+}
+
+function mountSettingsMenu() {
+  if (document.getElementById('cnc-settings-panel')) return;
+
+  const state = loadSettings();
+
+  const panel = document.createElement('section');
+  panel.id = 'cnc-settings-panel';
+  panel.style.cssText = 'margin:12px 0;padding:12px;border:1px solid rgba(56,189,248,0.42);border-radius:10px;background:rgba(15,23,42,0.88);color:#f1f5f9;font-size:13px;line-height:1.45;';
+
+  panel.innerHTML =
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px;">' +
+      '<strong id="cnc-set-title" style="color:#38bdf8;">Меню за настройки</strong>' +
+      '<div style="display:flex;gap:8px;align-items:center;">' +
+        '<button id="cnc-set-reset-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.35);background:transparent;color:inherit;cursor:pointer;">Подразбиране</button>' +
+        '<button id="cnc-set-toggle-btn" type="button" style="padding:5px 12px;border-radius:6px;border:1px solid rgba(56,189,248,0.55);background:rgba(56,189,248,0.16);color:#38bdf8;font-weight:600;cursor:pointer;">Скрий / Покажи</button>' +
+      '</div>' +
+    '</div>' +
+    '<div id="cnc-set-body" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">' +
+      '<label style="display:flex;gap:6px;align-items:center;">' +
+        '<span id="cnc-lbl-lang">Език:</span>' +
+        '<select id="cnc-set-lang" style="padding:5px 8px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+          '<option value="bg">Български (BG)</option>' +
+          '<option value="en">English (EN)</option>' +
+          '<option value="de">Deutsch (DE)</option>' +
+          '<option value="fr">Français (FR)</option>' +
+          '<option value="es">Español (ES)</option>' +
+          '<option value="it">Italiano (IT)</option>' +
+        '</select>' +
+      '</label>' +
+      '<label style="display:flex;gap:6px;align-items:center;">' +
+        '<span id="cnc-lbl-font">Шрифт:</span>' +
+        '<select id="cnc-set-font" style="padding:5px 8px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+          '<option value="sm">Малък (12px)</option>' +
+          '<option value="md">Нормален (14px)</option>' +
+          '<option value="lg">Голям (16px)</option>' +
+        '</select>' +
+      '</label>' +
+      '<label style="display:flex;gap:6px;align-items:center;">' +
+        '<span id="cnc-lbl-ctrl">Контролер:</span>' +
+        '<select id="cnc-set-ctrl" style="padding:5px 8px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+          '<option value="auto">Автоматичен</option>' +
+          '<option value="fanuc">Fanuc</option>' +
+          '<option value="heidenhain">Heidenhain TNC 640</option>' +
+          '<option value="sinumerik">SINUMERIK</option>' +
+        '</select>' +
+      '</label>' +
+      '<label style="display:flex;gap:6px;align-items:center;">' +
+        '<span id="cnc-lbl-theme">Тема:</span>' +
+        '<select id="cnc-set-theme" style="padding:5px 8px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+          '<option value="dark">Тъмна</option>' +
+          '<option value="light">Светла</option>' +
+          '<option value="high-contrast">Висок контраст</option>' +
+        '</select>' +
+      '</label>' +
+      '<label style="display:flex;gap:6px;align-items:center;">' +
+        '<span id="cnc-lbl-axes">Оси:</span>' +
+        '<select id="cnc-set-axes" style="padding:5px 8px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+          '<option value="2-axis">2-осна</option>' +
+          '<option value="3-axis">3-осна</option>' +
+          '<option value="5-axis">5-осна</option>' +
+          '<option value="multi-axis">Повече осна (6+)</option>' +
+        '</select>' +
+      '</label>' +
+      '<label style="display:flex;gap:6px;align-items:center;">' +
+        '<span id="cnc-lbl-view">Изглед:</span>' +
+        '<select id="cnc-set-view" style="padding:5px 8px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+          '<option value="iso-3d">Изометричен 3D</option>' +
+          '<option value="top-xy">Отгоре (XY)</option>' +
+          '<option value="front-xz">Отпред (XZ)</option>' +
+          '<option value="side-yz">Страничен (YZ)</option>' +
+          '<option value="tcp-focus">Към инструмента / TCP</option>' +
+        '</select>' +
+      '</label>' +
+      '<label style="display:flex;gap:6px;align-items:center;cursor:pointer;">' +
+        '<input id="cnc-set-compact" type="checkbox" />' +
+        '<span id="cnc-lbl-compact">Компактна симулация</span>' +
+      '</label>' +
+    '</div>' +
+    '<div id="cnc-set-status" style="margin-top:8px;font-size:12px;opacity:0.88;"></div>';
+
+  const workbench = document.getElementById('cnc-mcode-axes-3d-ui');
+  if (workbench && workbench.parentElement) {
+    workbench.parentElement.insertBefore(panel, workbench);
+  } else {
+    document.body.appendChild(panel);
+  }
+
+  const applyAll = () => {
+    const t = I18N[state.lang] || I18N.bg;
+    const th = THEMES[state.theme] || THEMES.dark;
+    const px = state.fontSize === 'sm' ? '12px' : (state.fontSize === 'lg' ? '16px' : '14px');
+
+    document.documentElement.style.fontSize = px;
+    document.documentElement.setAttribute('lang', state.lang);
+    document.documentElement.setAttribute('data-cnc-controller', state.controller);
+    document.documentElement.setAttribute('data-cnc-theme', state.theme);
+    document.documentElement.setAttribute('data-cnc-axes', state.axes);
+
+    panel.style.background = th.panelBg;
+    panel.style.color = th.panelFg;
+    panel.style.borderColor = th.border;
+
+    ['cnc-set-lang', 'cnc-set-font', 'cnc-set-ctrl', 'cnc-set-theme', 'cnc-set-axes', 'cnc-set-view'].forEach((id) => {
+      const s = document.getElementById(id);
+      if (s) {
+        s.style.background = th.inputBg;
+        s.style.color = th.inputFg;
+      }
+    });
+
+    const langSel = document.getElementById('cnc-set-lang');
+    const fontSel = document.getElementById('cnc-set-font');
+    const ctrlSel = document.getElementById('cnc-set-ctrl');
+    const themeSel = document.getElementById('cnc-set-theme');
+    const axesSel = document.getElementById('cnc-set-axes');
+    const viewSel = document.getElementById('cnc-set-view');
+    const compactCb = document.getElementById('cnc-set-compact');
+
+    if (langSel) langSel.value = state.lang;
+    if (fontSel) fontSel.value = state.fontSize;
+    if (ctrlSel) ctrlSel.value = state.controller;
+    if (themeSel) themeSel.value = state.theme;
+    if (axesSel) axesSel.value = state.axes;
+    if (viewSel) viewSel.value = state.viewMode;
+    if (compactCb) compactCb.checked = Boolean(state.compactSim);
+
+    const simAxesSel = document.getElementById('cnc-axis-mode-select');
+    if (simAxesSel && simAxesSel.value !== state.axes) {
+      simAxesSel.value = state.axes;
+      simAxesSel.dispatchEvent(new Event('change'));
+    }
+
+    const simViewSel = document.getElementById('cnc-3d-view-select');
+    if (simViewSel && simViewSel.value !== state.viewMode) {
+      simViewSel.value = state.viewMode;
+      simViewSel.dispatchEvent(new Event('change'));
+    }
+
+    const canvas = document.getElementById('cnc-3d-sim-canvas');
+    if (canvas) {
+      canvas.style.height = state.compactSim ? '170px' : '250px';
+    }
+
+    const setText = (id, txt) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = txt;
+    };
+    setText('cnc-set-title', t.title);
+    setText('cnc-lbl-lang', t.lang);
+    setText('cnc-lbl-font', t.font);
+    setText('cnc-lbl-ctrl', t.ctrl);
+    setText('cnc-lbl-theme', t.theme);
+    setText('cnc-lbl-axes', t.axes);
+    setText('cnc-lbl-view', t.view);
+    setText('cnc-lbl-compact', t.compact);
+    setText('cnc-set-reset-btn', t.reset);
+    setText('cnc-set-toggle-btn', t.toggle);
+
+    const statusEl = document.getElementById('cnc-set-status');
+    if (statusEl) {
+      statusEl.innerHTML =
+        esc(t.active) + ' ' +
+        '<b>' + esc(state.lang.toUpperCase()) + '</b> | ' +
+        '<b>' + esc(px) + '</b> | ' +
+        '<b>' + esc(state.theme) + '</b> | ' +
+        '<b>' + esc(state.axes) + '</b> | ' +
+        '<b>' + esc(state.controller) + '</b> | ' +
+        '<b>' + esc(state.viewMode) + '</b>';
+    }
+
+    saveSettings(state);
+  };
+
+  const onChange = (id, fn) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', (ev) => {
+      fn(ev.target);
+      applyAll();
+    });
+  };
+
+  onChange('cnc-set-lang', (t) => {
+    state.lang = I18N[t.value] ? t.value : 'bg';
+  });
+  onChange('cnc-set-font', (t) => {
+    state.fontSize = ['sm', 'md', 'lg'].includes(t.value) ? t.value : 'md';
+  });
+  onChange('cnc-set-ctrl', (t) => {
+    state.controller = ['auto', 'fanuc', 'heidenhain', 'sinumerik'].includes(t.value) ? t.value : 'auto';
+  });
+  onChange('cnc-set-theme', (t) => {
+    state.theme = THEMES[t.value] ? t.value : 'dark';
+  });
+  onChange('cnc-set-axes', (t) => {
+    state.axes = ['2-axis', '3-axis', '5-axis', 'multi-axis'].includes(t.value) ? t.value : '3-axis';
+  });
+  onChange('cnc-set-view', (t) => {
+    state.viewMode = t.value || 'iso-3d';
+  });
+  onChange('cnc-set-compact', (t) => {
+    state.compactSim = Boolean(t.checked);
+  });
+
+  const simAxesSel = document.getElementById('cnc-axis-mode-select');
+  if (simAxesSel) {
+    simAxesSel.addEventListener('change', () => {
+      state.axes = simAxesSel.value || '3-axis';
+      saveSettings(state);
+      const sAxes = document.getElementById('cnc-set-axes');
+      if (sAxes && sAxes.value !== state.axes) sAxes.value = state.axes;
+    });
+  }
+
+  const simViewSel = document.getElementById('cnc-3d-view-select');
+  if (simViewSel) {
+    simViewSel.addEventListener('change', () => {
+      state.viewMode = simViewSel.value || 'iso-3d';
+      saveSettings(state);
+      const sView = document.getElementById('cnc-set-view');
+      if (sView && sView.value !== state.viewMode) sView.value = state.viewMode;
+    });
+  }
+
+  const toggleBtn = document.getElementById('cnc-set-toggle-btn');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      const body = document.getElementById('cnc-set-body');
+      if (body) body.style.display = body.style.display === 'none' ? 'flex' : 'none';
+    });
+  }
+
+  const resetBtn = document.getElementById('cnc-set-reset-btn');
+  if (resetBtn) {
+    resetBtn.addEventListener('click', () => {
+      Object.assign(state, DEFAULTS);
+      applyAll();
+    });
+  }
+
+  applyAll();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(mountSettingsMenu, 160));
+} else {
+  setTimeout(mountSettingsMenu, 160);
+}
 })();</script></body></html>
