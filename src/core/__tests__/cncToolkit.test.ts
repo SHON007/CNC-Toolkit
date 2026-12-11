@@ -222,3 +222,14 @@ console.log('Next suite check passed.');
   if (!__htmlLc.includes("https://github.com/lilu1626/cnc-machining-calculator")) throw new Error("Missing Machining Calculator URL");
   console.log("LLM & Machining Calculator buttons checks passed.");
 })();
+
+// --- RPM/Feed & Travel Guard Checks ---
+(function(){
+  const __fsRf = require("node:fs");
+  const __pathRf = require("node:path");
+  const __htmlRf = __fsRf.readFileSync(__pathRf.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  if (!__htmlRf.includes("cnc-rpm-feed-guard-panel")) throw new Error("Missing RPM/Feed and Travel Guard panel");
+  if (!__htmlRf.includes("cnc-calc-run-btn")) throw new Error("Missing RPM/Feed calculate button");
+  if (!__htmlRf.includes("cnc-guard-check-btn")) throw new Error("Missing stock travel guard button");
+  console.log("RPM/Feed & Travel Guard checks passed.");
+})();

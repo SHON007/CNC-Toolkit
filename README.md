@@ -1,18 +1,18 @@
 # CNC-Toolkit
 
-**CNC-Toolkit** is a hybrid Android and Web workbench for CNC programmers, machinists, setup technicians, and manufacturing engineers. It combines G/M-code and cycle analysis, controller alarms and diagnostics, multi-axis configurations, 3D milling / lathe / CAD wireframe simulations, a multi-language settings panel, JSON settings and analysis import/export, quick access to Materializr CAD, AnythingLLM, and CNC Machining Calculator, plus automated Android APK builds via GitHub Actions.
+**CNC-Toolkit** is a hybrid Android and Web workbench for CNC programmers, machinists, setup technicians, and manufacturing engineers. It combines G/M-code and cycle analysis, controller alarms and diagnostics, multi-axis configurations, 3D milling / lathe / CAD wireframe simulations, speeds & feeds calculation, stock travel limit checks, a multi-language settings panel, JSON settings and analysis import/export, quick access to Materializr CAD, AnythingLLM, and CNC Machining Calculator, plus automated Android APK builds via GitHub Actions.
 
 ---
 
 ## 1. Architecture & Core Components
 
 - **Android Host App (app/src/main/java/bg/cnctoolkit/MainActivity.java):** Hosts the web workbench inside Android and handles multi-file / URI selection safely using ClipData.getItemAt(i).getUri() with null checks.
-- **Unified Web Workbench (app/src/main/assets/index.html):** Provides safe HTML escaping (escapeHtml), motion and cycle interpretation, controller diagnostics and alarm lookups (including Heidenhain and SINUMERIK), digital twin views, analytics, and an external sources catalog (app/src/main/assets/sources_catalog.json).
-- **Core & Test Suite (src/core/__tests__/):** Includes automated checks in cncToolkit.test.ts and unifiedIntelligenceEngine.test.ts covering core logic, catalogs, UI controls, simulation extensions, import/export, and external links.
+- **Unified Web Workbench (app/src/main/assets/index.html):** Provides safe HTML escaping (escapeHtml), motion and cycle interpretation, controller diagnostics and alarm lookups (including Heidenhain and SINUMERIK), digital twin views, analytics, speeds & feeds calculation, stock travel guard checks, and an external sources catalog (app/src/main/assets/sources_catalog.json).
+- **Core & Test Suite (src/core/__tests__/):** Includes automated checks in cncToolkit.test.ts and unifiedIntelligenceEngine.test.ts covering core logic, catalogs, UI controls, simulation extensions, import/export, speeds & feeds, stock guard checks, and external links.
 
 ---
 
-## 2. Menus, Settings, Simulations & Controls
+## 2. Menus, Settings, Simulations & Tools
 
 ### 2.1. Settings Panel (#cnc-settings-panel)
 - **Languages (#cnc-set-lang):** Supports 6 interface languages (BG, EN, DE, FR, ES, IT) and updates the document language state.
@@ -27,7 +27,11 @@
 - **Camera & Viewpoints (#cnc-cam-view-select):** Switch between Isometric 3D (iso-3d), Top XY (top-xy), Front XZ (front-xz), Side YZ (side-yz), Tool / TCP Focus (tcp-focus / tool-tcp), Machine Outside (outside), and Door / Workpiece (door).
 - **Workpiece & Visual Controls:** Configure stock dimensions Width (W, 10-5000 mm), Depth (D, 10-5000 mm), and Height (H, 1-2000 mm), select stock material (Steel, Aluminum, Brass, Titanium), toggle Wireframe mode (#cnc-wireframe-cb), and enable Compact Simulation height with bounded point rendering (MAX_SIM_POINTS) and requestAnimationFrame animation.
 
-### 2.3. Sidemenu Device Controls, QR Camera, IP Link & Offline AI (#cnc-sidemenu-device-btn)
+### 2.3. Speeds & Feeds Calculator and Stock Travel Guard (#cnc-rpm-feed-guard-panel)
+- **Speeds & Feeds Calculator (#cnc-calc-vc, #cnc-calc-dia, #cnc-calc-teeth, #cnc-calc-fz, #cnc-calc-run-btn):** Computes spindle speed (RPM) from cutting speed (Vc) and diameter (D), and feed rate (mm/min) from tooth load (fz) and flute/tooth count (z), persisting inputs in localStorage.
+- **Stock Travel Limit Guard (#cnc-guard-maxx, #cnc-guard-maxy, #cnc-guard-maxz, #cnc-guard-check-btn):** Compares workpiece dimensions (W, D, H) against machine travel limits (Max X, Max Y, Max Z) and flags any axis over-travel.
+
+### 2.4. Sidemenu Device Controls, QR Camera, IP Link & Offline AI (#cnc-sidemenu-device-btn)
 - **Bluetooth & Wi-Fi Toggles (#cnc-bt-toggle-btn, #cnc-wifi-toggle-btn):** Toggle Bluetooth and Wi-Fi states and bridge to Android hooks when available.
 - **Bluetooth Device Pairing (#cnc-bt-device-select, #cnc-bt-scan-btn, #cnc-bt-connect-btn):** Scan, select, and connect to Bluetooth CNC/serial/pendant devices.
 - **QR Camera Scanner (#cnc-qr-start-btn, #cnc-qr-stop-btn, #cnc-qr-apply-btn):** Start/stop camera preview (facingMode environment), scan QR codes via BarcodeDetector when supported, or apply manual/scanned QR payloads (including IP:PORT) to the connection settings.

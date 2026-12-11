@@ -4221,4 +4221,210 @@ if (document.readyState === 'loading') {
 } else {
   setTimeout(mountLlmAndCalculatorButtons, 320);
 }
+})();</script><script id="cnc-rpm-feed-guard-ext">(function(){
+const STORAGE_KEY = 'cnc_toolkit_rpm_feed_guard_v1';
+const DEFAULTS = {
+  vc: 140,
+  dia: 12,
+  teeth: 4,
+  fz: 0.08,
+  maxX: 600,
+  maxY: 450,
+  maxZ: 400
+};
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function posNum(v, fallback, min, max) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function loadCfg() {
+  try {
+    const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
+    if (!raw) return Object.assign({}, DEFAULTS);
+    return Object.assign({}, DEFAULTS, JSON.parse(raw) || {});
+  } catch (_) {
+    return Object.assign({}, DEFAULTS);
+  }
+}
+
+function saveCfg(cfg) {
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
+    }
+  } catch (_) {}
+}
+
+function computeSpeedsAndFeeds(cfg) {
+  const vc = posNum(cfg.vc, 140, 1, 5000);
+  const dia = posNum(cfg.dia, 12, 0.1, 2000);
+  const teeth = Math.round(posNum(cfg.teeth, 4, 1, 128));
+  const fz = posNum(cfg.fz, 0.08, 0.001, 20);
+  const rpm = Math.round((1000 * vc) / (Math.PI * dia));
+  const feedRate = Math.round(fz * teeth * rpm);
+  return { vc, dia, teeth, fz, rpm, feedRate };
+}
+
+function checkStockLimits(cfg) {
+  const wEl = document.getElementById('cnc-stock-w');
+  const dEl = document.getElementById('cnc-stock-d');
+  const hEl = document.getElementById('cnc-stock-h');
+  const stockW = posNum(wEl ? wEl.value : 250, 250, 0, 10000);
+  const stockD = posNum(dEl ? dEl.value : 250, 250, 0, 10000);
+  const stockH = posNum(hEl ? hEl.value : 50, 50, 0, 10000);
+
+  const maxX = posNum(cfg.maxX, 600, 1, 20000);
+  const maxY = posNum(cfg.maxY, 450, 1, 20000);
+  const maxZ = posNum(cfg.maxZ, 400, 1, 20000);
+
+  const violations = [];
+  if (stockW > maxX) violations.push('W (' + stockW + ') > X_max (' + maxX + ')');
+  if (stockD > maxY) violations.push('D (' + stockD + ') > Y_max (' + maxY + ')');
+  if (stockH > maxZ) violations.push('H (' + stockH + ') > Z_max (' + maxZ + ')');
+
+  return {
+    stockW,
+    stockD,
+    stockH,
+    maxX,
+    maxY,
+    maxZ,
+    ok: violations.length === 0,
+    violations
+  };
+}
+
+function mountRpmFeedAndGuard() {
+  const host =
+    document.getElementById('cnc-settings-panel') ||
+    document.getElementById('cnc-sim-io-toolbar') ||
+    document.getElementById('cnc-set-body');
+  if (!host || document.getElementById('cnc-rpm-feed-guard-panel')) return;
+
+  const cfg = loadCfg();
+
+  const box = document.createElement('div');
+  box.id = 'cnc-rpm-feed-guard-panel';
+  box.style.cssText =
+    'margin-top:10px;padding-top:10px;border-top:1px dashed rgba(148,163,184,0.35);display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;font-size:12.5px;';
+
+  box.innerHTML =
+    '<div style="flex:1;min-width:290px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.22);">' +
+      '<div style="font-weight:700;margin-bottom:6px;color:#7dd3fc;">Калкулатор обороти и подавания (RPM / Feed)</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+        '<label style="display:flex;gap:4px;align-items:center;"><span>Vc (m/min):</span><input id="cnc-calc-vc" type="number" step="1" min="1" max="5000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+        '<label style="display:flex;gap:4px;align-items:center;"><span>Ø D (mm):</span><input id="cnc-calc-dia" type="number" step="0.1" min="0.1" max="2000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+        '<label style="display:flex;gap:4px;align-items:center;"><span>Зъби z:</span><input id="cnc-calc-teeth" type="number" step="1" min="1" max="128" style="width:56px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+        '<label style="display:flex;gap:4px;align-items:center;"><span>fz (mm):</span><input id="cnc-calc-fz" type="number" step="0.005" min="0.001" max="20" style="width:66px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+        '<button id="cnc-calc-run-btn" type="button" style="padding:4px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.55);background:rgba(56,189,248,0.2);color:#e0f2fe;font-weight:600;cursor:pointer;">Изчисли</button>' +
+      '</div>' +
+      '<div id="cnc-calc-output" style="margin-top:6px;font-weight:600;"></div>' +
+    '</div>' +
+    '<div style="flex:1;min-width:290px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.22);">' +
+      '<div style="font-weight:700;margin-bottom:6px;color:#6ee7b7;">Проверка за лимити на заготовката (Travel Guard)</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+        '<label style="display:flex;gap:4px;align-items:center;"><span>Max X:</span><input id="cnc-guard-maxx" type="number" min="1" max="20000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+        '<label style="display:flex;gap:4px;align-items:center;"><span>Max Y:</span><input id="cnc-guard-maxy" type="number" min="1" max="20000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+        '<label style="display:flex;gap:4px;align-items:center;"><span>Max Z:</span><input id="cnc-guard-maxz" type="number" min="1" max="20000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+        '<button id="cnc-guard-check-btn" type="button" style="padding:4px 9px;border-radius:6px;border:1px solid rgba(52,211,153,0.55);background:rgba(52,211,153,0.2);color:#d1fae5;font-weight:600;cursor:pointer;">Провери лимити</button>' +
+      '</div>' +
+      '<div id="cnc-guard-output" style="margin-top:6px;font-weight:600;"></div>' +
+    '</div>';
+
+  host.appendChild(box);
+
+  function render() {
+    const sf = computeSpeedsAndFeeds(cfg);
+    const guard = checkStockLimits(cfg);
+
+    const vcEl = document.getElementById('cnc-calc-vc');
+    const diaEl = document.getElementById('cnc-calc-dia');
+    const tEl = document.getElementById('cnc-calc-teeth');
+    const fzEl = document.getElementById('cnc-calc-fz');
+    const mxEl = document.getElementById('cnc-guard-maxx');
+    const myEl = document.getElementById('cnc-guard-maxy');
+    const mzEl = document.getElementById('cnc-guard-maxz');
+    const calcOut = document.getElementById('cnc-calc-output');
+    const guardOut = document.getElementById('cnc-guard-output');
+
+    if (vcEl) vcEl.value = String(sf.vc);
+    if (diaEl) diaEl.value = String(sf.dia);
+    if (tEl) tEl.value = String(sf.teeth);
+    if (fzEl) fzEl.value = String(sf.fz);
+    if (mxEl) mxEl.value = String(guard.maxX);
+    if (myEl) myEl.value = String(guard.maxY);
+    if (mzEl) mzEl.value = String(guard.maxZ);
+
+    if (calcOut) {
+      calcOut.innerHTML =
+        'Обороти S: <span style="color:#7dd3fc;">' + esc(sf.rpm) + ' RPM</span> | ' +
+        'Подаване F: <span style="color:#6ee7b7;">' + esc(sf.feedRate) + ' mm/min</span>';
+    }
+
+    if (guardOut) {
+      if (guard.ok) {
+        guardOut.innerHTML =
+          '<span style="color:#6ee7b7;">OK — Заготовката (' +
+          esc(guard.stockW + '×' + guard.stockD + '×' + guard.stockH) +
+          ' mm) е в рамките на лимитите (' +
+          esc(guard.maxX + '×' + guard.maxY + '×' + guard.maxZ) +
+          ' mm).</span>';
+      } else {
+        guardOut.innerHTML =
+          '<span style="color:#fca5a5;">ВНИМАНИЕ — Надвишени лимити: ' +
+          esc(guard.violations.join(', ')) +
+          '</span>';
+      }
+    }
+
+    saveCfg(cfg);
+  }
+
+  function bindInput(id, onVal) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('change', (ev) => {
+      onVal(ev.target.value);
+      render();
+    });
+  }
+
+  bindInput('cnc-calc-vc', (v) => { cfg.vc = posNum(v, 140, 1, 5000); });
+  bindInput('cnc-calc-dia', (v) => { cfg.dia = posNum(v, 12, 0.1, 2000); });
+  bindInput('cnc-calc-teeth', (v) => { cfg.teeth = Math.round(posNum(v, 4, 1, 128)); });
+  bindInput('cnc-calc-fz', (v) => { cfg.fz = posNum(v, 0.08, 0.001, 20); });
+  bindInput('cnc-guard-maxx', (v) => { cfg.maxX = posNum(v, 600, 1, 20000); });
+  bindInput('cnc-guard-maxy', (v) => { cfg.maxY = posNum(v, 450, 1, 20000); });
+  bindInput('cnc-guard-maxz', (v) => { cfg.maxZ = posNum(v, 400, 1, 20000); });
+
+  const calcBtn = document.getElementById('cnc-calc-run-btn');
+  if (calcBtn) calcBtn.addEventListener('click', render);
+
+  const guardBtn = document.getElementById('cnc-guard-check-btn');
+  if (guardBtn) guardBtn.addEventListener('click', render);
+
+  ['cnc-stock-w', 'cnc-stock-d', 'cnc-stock-h'].forEach((id) => {
+    const stockEl = document.getElementById(id);
+    if (stockEl) stockEl.addEventListener('change', render);
+  });
+
+  render();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(mountRpmFeedAndGuard, 350));
+} else {
+  setTimeout(mountRpmFeedAndGuard, 350);
+}
 })();</script></body></html>
