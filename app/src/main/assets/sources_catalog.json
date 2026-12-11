@@ -616,5 +616,13 @@
       "topic": "offline-artificial-intelligence",
       "summary": "Offline AI project in Python built using Mistral AI models"
     }
+  ],
+  "offline_ai_generator_topic": [
+    {
+      "repo": "smshagor-dev/OpenMindAI",
+      "url": "https://github.com/smshagor-dev/OpenMindAI",
+      "topic": "offline-ai-generator",
+      "summary": "Local-first offline AI assistant and generator"
+    }
   ]
 }

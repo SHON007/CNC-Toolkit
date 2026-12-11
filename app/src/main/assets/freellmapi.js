@@ -407,3 +407,60 @@ window.cncSelfLearningAnalyze = function(promptText) {
     wireControls();
   }
 })();
+
+
+window.cncOfflineGeneratePlan = function(promptText) {
+  const txt = String(promptText || '').trim();
+  const codes = typeof window.cncExtractCodes === 'function'
+    ? window.cncExtractCodes(txt)
+    : (txt.toUpperCase().match(/\b[A-Z]{0,4}[-_]?\d{2,6}[A-Z]?\b/g) || []);
+  const learned = typeof window.cncGetLearnedCases === 'function' ? window.cncGetLearnedCases() : [];
+  const matchedLearned = learned.filter(item => {
+    const ic = Array.isArray(item.codes) ? item.codes : [];
+    return ic.some(c => codes.includes(c));
+  }).slice(0, 3);
+
+  const lines = [
+    '[Офлайн AI генератор • OpenMindAI локален режим]',
+    'Заявка: ' + (txt || 'Обща проверка на CNC система/програма'),
+    'Открити кодове/параметри: ' + (codes.length ? codes.join(', ') : 'няма изричен код')
+  ];
+
+  if (matchedLearned.length) {
+    lines.push('Свързани научени случаи (' + matchedLearned.length + '):');
+    matchedLearned.forEach((m, i) => {
+      lines.push('  ' + (i + 1) + '. ' + (m.query || m.id) + ' -> ' + (m.fix || 'Провери параметрите'));
+    });
+  }
+
+  lines.push('Генериран стъпков план:');
+  lines.push('  1. Провери активните аларми, нулите (G54-G59) и корекциите на инструмента (T/D/H).');
+  lines.push('  2. Свали или прегледай текущия G-код / trace данни при ниска скорост/подаване (Feed override).');
+  lines.push('  3. Запиши потвърденото решение в локалната самообучаваща се база за бъдещи случаи.');
+
+  return lines.join('\n');
+};
+
+(function bindOfflineGeneratorButton() {
+  if (typeof document === 'undefined') return;
+  function attach() {
+    if (document.getElementById('cnc-offline-gen-btn')) return;
+    const anchor = document.getElementById('cnc-export-learned-btn') || document.getElementById('cnc-offline-ai-save-btn') || document.getElementById('asave');
+    if (!anchor || !anchor.parentElement) return;
+    const btn = document.createElement('button');
+    btn.id = 'cnc-offline-gen-btn';
+    btn.type = 'button';
+    btn.textContent = 'Офлайн генератор: план';
+    btn.style.cssText = 'margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:6px;border:1px solid rgba(251,191,36,0.55);background:#292524;color:#fde68a;font-weight:600;cursor:pointer;';
+    btn.onclick = () => {
+      const qEl = document.getElementById('q2') || document.getElementById('an') || document.getElementById('code');
+      const promptVal = qEl && typeof qEl.value === 'string' ? qEl.value.trim() : '';
+      const planText = window.cncOfflineGeneratePlan(promptVal);
+      const box = document.getElementById('ao2') || document.getElementById('aa') || document.getElementById('ao');
+      if (box) box.textContent = planText;
+    };
+    anchor.insertAdjacentElement('afterend', btn);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
+  else attach();
+})();
