@@ -5468,4 +5468,102 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function(){
+  if (window.__cncLevel2DV1) return;
+  window.__cncLevel2DV1 = true;
+
+  let degX = 0, degY = 0, listening = false;
+
+  function ensureUi() {
+    if (!document.getElementById("cnc-level-fab")) {
+      const fab = document.createElement("button");
+      fab.id = "cnc-level-fab";
+      fab.type = "button";
+      fab.textContent = "📐 Нивелир";
+      fab.style.cssText = "position:fixed;right:12px;bottom:140px;z-index:99990;padding:8px 12px;border-radius:999px;border:1px solid #38bdf8;background:#0f172a;color:#f8fafc;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.35);";
+      fab.addEventListener("click", () => window.cncToggleLevel2D());
+      document.body.appendChild(fab);
+    }
+
+    if (!document.getElementById("cnc-level-modal")) {
+      const box = document.createElement("div");
+      box.id = "cnc-level-modal";
+      box.style.cssText = "display:none;position:fixed;left:12px;right:12px;bottom:200px;z-index:99991;background:#111827;color:#f9fafb;border:1px solid #374151;border-radius:14px;padding:14px;box-shadow:0 10px 25px rgba(0,0,0,.5);font-family:sans-serif;";
+      box.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <strong>2D Нивелир (Телефон -> GT5)</strong>
+          <button id="cnc-level-close" type="button" style="background:#1f2937;color:#fff;border:1px solid #4b5563;border-radius:8px;padding:4px 10px;">Затвори</button>
+        </div>
+        <div style="display:flex;gap:14px;align-items:center;justify-content:space-between;">
+          <div style="position:relative;width:120px;height:120px;border-radius:50%;border:2px solid #38bdf8;background:#0b1220;flex-shrink:0;">
+            <div style="position:absolute;left:0;right:0;top:50%;height:1px;background:rgba(148,163,184,.35);"></div>
+            <div style="position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(148,163,184,.35);"></div>
+            <div id="cnc-bubble-dot" style="position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#38bdf8;transition:transform 60ms linear;"></div>
+          </div>
+          <div style="flex:1;display:grid;gap:8px;">
+            <div style="background:#030712;border:1px solid #1f2937;border-radius:8px;padding:8px;">
+              <div style="font-size:11px;color:#9ca3af;">Ос X</div>
+              <div id="cnc-deg-x" style="font-size:18px;font-weight:bold;color:#38bdf8;">0.00°</div>
+            </div>
+            <div style="background:#030712;border:1px solid #1f2937;border-radius:8px;padding:8px;">
+              <div style="font-size:11px;color:#9ca3af;">Ос Y</div>
+              <div id="cnc-deg-y" style="font-size:18px;font-weight:bold;color:#38bdf8;">0.00°</div>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(box);
+      document.getElementById("cnc-level-close").addEventListener("click", () => {
+        box.style.display = "none";
+      });
+    }
+  }
+
+  function renderLevel() {
+    ensureUi();
+    const xEl = document.getElementById("cnc-deg-x");
+    const yEl = document.getElementById("cnc-deg-y");
+    const dot = document.getElementById("cnc-bubble-dot");
+    if (xEl) xEl.textContent = degX.toFixed(2) + "°";
+    if (yEl) yEl.textContent = degY.toFixed(2) + "°";
+    if (dot) {
+      const clampedX = Math.max(-42, Math.min(42, degX * 1.4));
+      const clampedY = Math.max(-42, Math.min(42, degY * 1.4));
+      dot.style.transform = `translate(${clampedX}px, ${clampedY}px)`;
+    }
+    window.cncLastLevelReading = { x: Number(degX.toFixed(3)), y: Number(degY.toFixed(3)), ts: Date.now() };
+  }
+
+  function onOrient(e) {
+    if (typeof e.gamma === "number") degX = e.gamma;
+    if (typeof e.beta === "number") degY = e.beta;
+    renderLevel();
+  }
+
+  window.cncStartLevel2D = function() {
+    if (listening) return;
+    listening = true;
+    window.addEventListener("deviceorientation", onOrient, true);
+    renderLevel();
+  };
+
+  window.cncToggleLevel2D = function() {
+    ensureUi();
+    window.cncStartLevel2D();
+    const box = document.getElementById("cnc-level-modal");
+    if (box) {
+      box.style.display = box.style.display === "none" ? "block" : "none";
+    }
+  };
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", ensureUi);
+  } else {
+    ensureUi();
+  }
+})();
+</script>
+
 </body></html>
