@@ -682,48 +682,90 @@ window.cncIngestUsbDiagLog = async function(rawContent) {
   }
 
   function attachUsbControls() {
-    const anchor = document.getElementById('cnc-save-plan-btn') || document.getElementById('cnc-offline-gen-btn') || document.getElementById('asave');
-    if (!anchor || !anchor.parentElement) return;
+  if (document.getElementById('cnc-usb-fab')) return;
 
-    if (!document.getElementById('cnc-usb-diag-btn')) {
-      const scriptBtn = document.createElement('button');
-      scriptBtn.id = 'cnc-usb-diag-btn';
-      scriptBtn.type = 'button';
-      scriptBtn.textContent = 'Скрипт за флашка (.bat + .sh)';
-      scriptBtn.style.cssText = 'margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:6px;border:1px solid rgba(167,139,250,0.6);background:#2e1065;color:#ede9fe;font-weight:600;cursor:pointer;';
-      scriptBtn.onclick = () => {
-        const bundle = window.cncBuildUsbDiagScript();
-        window.cncDownloadTextFile('cnc_diag_collect.bat', bundle.batScript);
-        setTimeout(() => window.cncDownloadTextFile('cnc_diag_collect.sh', bundle.shScript), 250);
-        const box = document.getElementById('ao2') || document.getElementById('aa') || document.getElementById('ao');
-        if (box) {
-          box.textContent = [
-            'Сгенерирани са файловете за флашката: cnc_diag_collect.bat и cnc_diag_collect.sh.',
-            '1) Качи ги на USB флашката (ако флашката е на телефона през OTG, премести свалените файлове в нея).',
-            '2) Вкарай флашката в CNC системата/компютъра и пусни скрипта — той създава cnc_diag_log.txt и cnc_diag_report.json.',
-            '3) Върни флашката на телефона и натисни "Прочети лог от флашка".'
-          ].join('\n');
-        }
-      };
-      anchor.insertAdjacentElement('afterend', scriptBtn);
+  const fab = document.createElement('button');
+  fab.id = 'cnc-usb-fab';
+  fab.type = 'button';
+  fab.title = 'USB флашка: скрипт и лог';
+  fab.textContent = 'USB';
+  fab.style.cssText = [
+    'position:fixed',
+    'right:20px',
+    'bottom:92px',
+    'width:52px',
+    'height:52px',
+    'border-radius:50%',
+    'z-index:10001',
+    'border:1px solid rgba(56,189,248,0.75)',
+    'background:#0f172a',
+    'color:#e0f2fe',
+    'font-weight:700',
+    'font-size:12px',
+    'box-shadow:0 6px 18px rgba(0,0,0,0.45)',
+    'cursor:pointer'
+  ].join(';');
+
+  const menu = document.createElement('div');
+  menu.id = 'cnc-usb-fab-menu';
+  menu.style.cssText = [
+    'display:none',
+    'position:fixed',
+    'right:20px',
+    'bottom:152px',
+    'z-index:10001',
+    'flex-direction:column',
+    'gap:8px',
+    'padding:10px',
+    'border-radius:12px',
+    'border:1px solid rgba(148,163,184,0.4)',
+    'background:#0b1120',
+    'box-shadow:0 10px 24px rgba(0,0,0,0.55)'
+  ].join(';');
+
+  const scriptBtn = document.createElement('button');
+  scriptBtn.id = 'cnc-usb-diag-btn';
+  scriptBtn.type = 'button';
+  scriptBtn.textContent = 'Скрипт за флашка (.bat + .sh)';
+  scriptBtn.style.cssText = 'padding:8px 12px;border-radius:8px;border:1px solid rgba(167,139,250,0.65);background:#2e1065;color:#ede9fe;font-weight:600;cursor:pointer;text-align:left;';
+  scriptBtn.onclick = () => {
+    const bundle = window.cncBuildUsbDiagScript();
+    window.cncDownloadTextFile('cnc_diag_collect.bat', bundle.batScript);
+    setTimeout(() => window.cncDownloadTextFile('cnc_diag_collect.sh', bundle.shScript), 250);
+    const box = document.getElementById('ao2') || document.getElementById('aa') || document.getElementById('ao');
+    if (box) {
+      box.textContent = [
+        'Сгенерирани са файловете за флашката: cnc_diag_collect.bat и cnc_diag_collect.sh.',
+        '1) Качи ги на USB флашката (ако флашката е на телефона през OTG, премести свалените файлове в нея).',
+        '2) Вкарай флашката в CNC системата/компютъра и пусни скрипта — той създава cnc_diag_log.txt и cnc_diag_report.json.',
+        '3) Върни флашката на телефона и натисни "Прочети лог от флашка".'
+      ].join('\n');
     }
+    menu.style.display = 'none';
+  };
 
-    const afterScript = document.getElementById('cnc-usb-diag-btn') || anchor;
-    if (!document.getElementById('cnc-usb-import-log-btn') && afterScript.parentElement) {
-      const impBtn = document.createElement('button');
-      impBtn.id = 'cnc-usb-import-log-btn';
-      impBtn.type = 'button';
-      impBtn.textContent = 'Прочети лог от флашка';
-      impBtn.style.cssText = 'margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:6px;border:1px solid rgba(56,189,248,0.6);background:#0c4a6e;color:#e0f2fe;font-weight:600;cursor:pointer;';
-      impBtn.onclick = () => {
-        const inp = ensureFileInput();
-        inp.click();
-      };
-      afterScript.insertAdjacentElement('afterend', impBtn);
-    }
-  }
+  const impBtn = document.createElement('button');
+  impBtn.id = 'cnc-usb-import-log-btn';
+  impBtn.type = 'button';
+  impBtn.textContent = 'Прочети лог от флашка';
+  impBtn.style.cssText = 'padding:8px 12px;border-radius:8px;border:1px solid rgba(56,189,248,0.65);background:#0c4a6e;color:#e0f2fe;font-weight:600;cursor:pointer;text-align:left;';
+  impBtn.onclick = () => {
+    const inp = ensureFileInput();
+    inp.click();
+    menu.style.display = 'none';
+  };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachUsbControls);
+  fab.onclick = () => {
+    menu.style.display = (menu.style.display === 'flex') ? 'none' : 'flex';
+  };
+
+  menu.appendChild(scriptBtn);
+  menu.appendChild(impBtn);
+  document.body.appendChild(menu);
+  document.body.appendChild(fab);
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachUsbControls);
   else attachUsbControls();
 })();
 
