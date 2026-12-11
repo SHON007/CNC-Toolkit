@@ -189,8 +189,8 @@ public class MainActivity extends Activity {
                         nm.createNotificationChannel(ch);
                     }
                     android.app.Notification.Builder builder = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                            ? new android.app.Notification.Builder(this, channelId)
-                            : new android.app.Notification.Builder(this);
+                            ? new android.app.Notification.Builder(MainActivity.this, channelId)
+                            : new android.app.Notification.Builder(MainActivity.this);
                     builder.setSmallIcon(android.R.drawable.ic_dialog_info)
                            .setContentTitle(title != null ? title : "CNC Нивелир")
                            .setContentText(body != null ? body : "")
