@@ -195,8 +195,8 @@ public class MainActivity extends Activity {
                     String safeBody = body != null ? body : "";
                     float xDeg = 0f, yDeg = 0f;
                     try {
-                        java.util.regex.Matcher mx = java.util.regex.Pattern.compile("X:\s*([-+]?\d+(?:\.\d+)?)").matcher(safeBody);
-                        java.util.regex.Matcher my = java.util.regex.Pattern.compile("Y:\s*([-+]?\d+(?:\.\d+)?)").matcher(safeBody);
+                        java.util.regex.Matcher mx = java.util.regex.Pattern.compile("X:\\s*([-+]?\\d+(?:\\.\\d+)?)").matcher(safeBody);
+                        java.util.regex.Matcher my = java.util.regex.Pattern.compile("Y:\\s*([-+]?\\d+(?:\\.\\d+)?)").matcher(safeBody);
                         if (mx.find()) xDeg = Float.parseFloat(mx.group(1));
                         if (my.find()) yDeg = Float.parseFloat(my.group(1));
                     } catch (Exception ignored) {}
