@@ -4723,4 +4723,110 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
   };
 })();
 </script>
+<script>
+(function initCncCompleteModule(){
+  if (window.__cncCompleteModule) return;
+  window.__cncCompleteModule = true;
+
+  // 1. Офлайн търсачка за аларми (ползва локалната база d:[...] и научените записи)
+  window.cncOfflineAI = function(queryText) {
+    const q = String(queryText || '').trim().toLowerCase();
+    const pool = [];
+    if (Array.isArray(window.d)) {
+      for (const item of window.d) {
+        if (Array.isArray(item)) {
+          pool.push({
+            code: String(item[0] || ''),
+            title: String(item[1] || ''),
+            cause: String(item[2] || ''),
+            fix: String(item[3] || '')
+          });
+        } else if (item && typeof item === 'object') {
+          pool.push(item);
+        }
+      }
+    }
+    try {
+      const learned = JSON.parse(localStorage.getItem('cnc_offline_learned_db_v1') || '[]');
+      if (Array.isArray(learned)) {
+        for (const row of learned) {
+          if (row && typeof row === 'object') pool.push(row);
+        }
+      }
+    } catch (e) {}
+
+    if (!q || !pool.length) return null;
+    const tokens = q.split(/[^a-zа-я0-9_-]+/i).filter(Boolean);
+    let best = null;
+    let bestScore = 0;
+
+    for (const entry of pool) {
+      const hay = [entry.id, entry.brand, entry.code, entry.title, ...(entry.causes || []), ...(entry.steps || []), entry.cause, entry.fix]
+        .filter(Boolean).join(' ').toLowerCase();
+      let score = 0;
+      if (entry.code && q.includes(String(entry.code).toLowerCase())) score += 10;
+      for (const t of tokens) {
+        if (t.length >= 2 && hay.includes(t)) score += 2;
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        best = entry;
+      }
+    }
+
+    if (!best || bestScore === 0) return null;
+    return {
+      title: [best.brand, best.code, best.title].filter(Boolean).join(' — '),
+      cause: Array.isArray(best.causes) ? best.causes.join('; ') : (best.cause || ''),
+      fix: Array.isArray(best.steps) ? best.steps.join('; ') : (best.fix || '')
+    };
+  };
+
+  // 2. Синхронизация на ключовете с freellmapi.js (cnc_api_keys_json)
+  const origImport = window.cncImportKeys;
+  window.cncImportKeys = function(input) {
+    const count = typeof origImport === 'function' ? origImport(input) : 0;
+    try {
+      const data = typeof input === 'string' ? JSON.parse(input) : input;
+      const keysArr = Array.isArray(data) ? data : (Array.isArray(data && data.keys) ? data.keys : []);
+      if (typeof window.cncSetLocalKeysJson === 'function') {
+        window.cncSetLocalKeysJson({ version: 1, source: 'cnc-toolkit', keys: keysArr });
+      }
+    } catch (e) {}
+    return count;
+  };
+
+  // 3. Гласово въвеждане (SpeechRecognition) за активни текстови полета
+  window.cncStartVoiceInput = function(targetEl, lang = 'bg-BG') {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const el = targetEl || document.activeElement;
+    if (!SR) {
+      console.warn('SpeechRecognition не се поддържа в този WebView');
+      return false;
+    }
+    try {
+      const rec = new SR();
+      rec.lang = lang;
+      rec.interimResults = false;
+      rec.maxAlternatives = 1;
+      rec.onresult = function(ev) {
+        const transcript = ev && ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : '';
+        if (transcript && el && ('value' in el)) {
+          el.value = (el.value ? el.value + ' ' : '') + transcript.trim();
+          el.dispatchEvent(new Event('input', { bubbles: true }));
+          el.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      };
+      rec.onerror = function(ev) {
+        console.warn('Грешка при гласово разпознаване:', ev && ev.error);
+      };
+      rec.start();
+      return true;
+    } catch (e) {
+      console.warn('Неуспешен старт на гласово въвеждане:', e);
+      return false;
+    }
+  };
+})();
+</script>
 </body></html>
