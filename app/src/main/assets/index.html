@@ -4141,4 +4141,84 @@ if (document.readyState === 'loading') {
 } else {
   setTimeout(mountDeviceAndOfflineMenu, 280);
 }
+})();</script><script id="cnc-llm-and-calc-ext">(function(){
+const ANYTHING_LLM_URL = 'https://github.com/Mintplex-Labs/anything-llm';
+const CALC_REPO_URL = 'https://github.com/lilu1626/cnc-machining-calculator';
+
+function openExternal(url) {
+  try {
+    const win = window.open(url, '_blank', 'noopener,noreferrer');
+    if (win) {
+      win.opener = null;
+      return;
+    }
+  } catch (_) {}
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    if (a.parentElement) a.parentElement.removeChild(a);
+  }, 150);
+}
+
+function mountLlmAndCalculatorButtons() {
+  const toolbarHost =
+    document.getElementById('cnc-sim-io-toolbar') ||
+    document.getElementById('cnc-set-body') ||
+    document.getElementById('cnc-settings-panel');
+
+  if (toolbarHost && !document.getElementById('cnc-open-anything-llm-btn')) {
+    const llmBtn = document.createElement('button');
+    llmBtn.id = 'cnc-open-anything-llm-btn';
+    llmBtn.type = 'button';
+    llmBtn.textContent = 'AnythingLLM (LLM)';
+    llmBtn.title = ANYTHING_LLM_URL;
+    llmBtn.style.cssText =
+      'padding:5px 10px;border-radius:6px;border:1px solid rgba(168,85,247,0.6);background:rgba(168,85,247,0.18);color:#e9d5ff;font-weight:600;cursor:pointer;';
+    llmBtn.addEventListener('click', () => openExternal(ANYTHING_LLM_URL));
+    toolbarHost.appendChild(llmBtn);
+  }
+
+  if (toolbarHost && !document.getElementById('cnc-open-machining-calc-btn')) {
+    const calcBtn = document.createElement('button');
+    calcBtn.id = 'cnc-open-machining-calc-btn';
+    calcBtn.type = 'button';
+    calcBtn.textContent = 'CNC Machining Calc';
+    calcBtn.title = CALC_REPO_URL;
+    calcBtn.style.cssText =
+      'padding:5px 10px;border-radius:6px;border:1px solid rgba(34,211,238,0.6);background:rgba(34,211,238,0.18);color:#a5f3fc;font-weight:600;cursor:pointer;';
+    calcBtn.addEventListener('click', () => openExternal(CALC_REPO_URL));
+    toolbarHost.appendChild(calcBtn);
+  }
+
+  if (!document.getElementById('cnc-sidemenu-calc-btn')) {
+    const sideMenuHost =
+      document.querySelector('aside, nav, [class*="sidebar"], [class*="sidemenu"], [id*="sidebar"], [id*="sidemenu"]');
+    const sideCalcBtn = document.createElement('button');
+    sideCalcBtn.id = 'cnc-sidemenu-calc-btn';
+    sideCalcBtn.type = 'button';
+    sideCalcBtn.textContent = 'CNC Calculator';
+    sideCalcBtn.title = CALC_REPO_URL;
+    sideCalcBtn.style.cssText = sideMenuHost
+      ? 'display:block;width:100%;margin:6px 0;padding:8px 12px;border-radius:8px;border:1px solid rgba(34,211,238,0.55);background:rgba(15,23,42,0.92);color:#a5f3fc;font-weight:600;text-align:left;cursor:pointer;'
+      : 'position:fixed;left:12px;bottom:104px;z-index:9999;padding:8px 12px;border-radius:8px;border:1px solid rgba(34,211,238,0.6);background:#0f172a;color:#a5f3fc;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);';
+    sideCalcBtn.addEventListener('click', () => openExternal(CALC_REPO_URL));
+
+    if (sideMenuHost) {
+      sideMenuHost.appendChild(sideCalcBtn);
+    } else {
+      document.body.appendChild(sideCalcBtn);
+    }
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(mountLlmAndCalculatorButtons, 320));
+} else {
+  setTimeout(mountLlmAndCalculatorButtons, 320);
+}
 })();</script></body></html>

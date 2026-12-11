@@ -209,3 +209,16 @@ console.log('Next suite check passed.');
   if (!__htmlDev.includes("cnc-offline-ai-run-btn")) throw new Error("Missing Offline AI button");
   console.log("Sidemenu device & Offline AI checks passed.");
 })();
+
+// --- LLM & Machining Calculator Buttons Checks ---
+(function(){
+  const __fsLc = require("node:fs");
+  const __pathLc = require("node:path");
+  const __htmlLc = __fsLc.readFileSync(__pathLc.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  if (!__htmlLc.includes("cnc-open-anything-llm-btn")) throw new Error("Missing AnythingLLM button");
+  if (!__htmlLc.includes("https://github.com/Mintplex-Labs/anything-llm")) throw new Error("Missing AnythingLLM URL");
+  if (!__htmlLc.includes("cnc-open-machining-calc-btn")) throw new Error("Missing Machining Calculator button");
+  if (!__htmlLc.includes("cnc-sidemenu-calc-btn")) throw new Error("Missing Sidemenu Calculator button");
+  if (!__htmlLc.includes("https://github.com/lilu1626/cnc-machining-calculator")) throw new Error("Missing Machining Calculator URL");
+  console.log("LLM & Machining Calculator buttons checks passed.");
+})();
