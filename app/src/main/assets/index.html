@@ -5612,4 +5612,40 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function(){
+  if (window.__cncWatchFullPayloadV1) return;
+  window.__cncWatchFullPayloadV1 = true;
+
+  function currentMachineLabel() {
+    const m = (document.getElementById("mach")?.value || "").trim();
+    const mdl = (document.getElementById("mdl")?.value || "").trim();
+    return [m, mdl].filter(Boolean).join(" / ") || "Машина не е избрана";
+  }
+
+  window.cncSendLevelToWatch = function() {
+    const r = window.cncLastLevelReading || { x: 0, y: 0 };
+    const xVal = Number(r.x || 0).toFixed(2);
+    const yVal = Number(r.y || 0).toFixed(2);
+    const mach = currentMachineLabel();
+    const nowStr = new Date().toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const title = `CNC Нивелир [${mach}]`;
+    const body = `X: ${xVal}° | Y: ${yVal}° (${nowStr})`;
+
+    try {
+      if (window.Android && typeof window.Android.showNotification === "function") {
+        window.Android.showNotification(title, body);
+      } else if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(title, { body });
+      }
+    } catch (_) {}
+
+    const statusEl = document.getElementById("cnc-level-watch-status");
+    if (statusEl) statusEl.textContent = `Изпратено [${nowStr}]: ${body}`;
+    return `${title} -> ${body}`;
+  };
+})();
+</script>
+
 </body></html>
