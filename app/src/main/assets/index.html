@@ -5566,4 +5566,50 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function(){
+  if (window.__cncSendLevelToWatchV1) return;
+  window.__cncSendLevelToWatchV1 = true;
+
+  window.cncSendLevelToWatch = function() {
+    const r = window.cncLastLevelReading || { x: 0, y: 0 };
+    const msg = `Нивелир X: ${Number(r.x || 0).toFixed(2)}° | Y: ${Number(r.y || 0).toFixed(2)}°`;
+    try {
+      if (window.Android && typeof window.Android.showNotification === "function") {
+        window.Android.showNotification("CNC Нивелир", msg);
+      } else if ("Notification" in window && Notification.permission === "granted") {
+        new Notification("CNC Нивелир", { body: msg });
+      }
+    } catch (_) {}
+    const statusEl = document.getElementById("cnc-level-watch-status");
+    if (statusEl) statusEl.textContent = "Изпратено: " + msg;
+    return msg;
+  };
+
+  const origEnsure = window.cncToggleLevel2D;
+  const timer = setInterval(() => {
+    const modal = document.getElementById("cnc-level-modal");
+    if (modal && !document.getElementById("cnc-send-watch-btn")) {
+      const btn = document.createElement("button");
+      btn.id = "cnc-send-watch-btn";
+      btn.type = "button";
+      btn.textContent = "⌚ Изпрати към GT 5";
+      btn.style.cssText = "margin-top:10px;width:100%;padding:8px 10px;border-radius:8px;border:1px solid #22c55e;background:#14532d;color:#f0fdf4;font-size:13px;font-weight:bold;";
+      btn.addEventListener("click", () => window.cncSendLevelToWatch());
+
+      const st = document.createElement("div");
+      st.id = "cnc-level-watch-status";
+      st.style.cssText = "margin-top:6px;font-size:11px;color:#9ca3af;text-align:center;";
+      st.textContent = "Готов за изпращане при натискане";
+
+      modal.appendChild(btn);
+      modal.appendChild(st);
+      clearInterval(timer);
+    }
+  }, 200);
+  setTimeout(() => clearInterval(timer), 10000);
+})();
+</script>
+
 </body></html>
