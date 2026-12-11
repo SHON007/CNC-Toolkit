@@ -915,6 +915,23 @@ const CNC_MAT_PRESETS = {
   }
   document.addEventListener('DOMContentLoaded', mountToolPresets);
   if (document.readyState !== 'loading') mountToolPresets();
+  function mountThreadAndCycleHelper() {
+    const panel = document.getElementById('cnc-rpm-feed-guard-panel');
+    if (!panel || document.getElementById('cnc-thread-pitch-inp')) return;
+    const box = document.createElement('div'); box.id = 'cnc-thread-cycle-box';
+    const pInp = document.createElement('input'); pInp.id = 'cnc-thread-pitch-inp'; pInp.type = 'number'; pInp.step = '0.25'; pInp.value = '1.5';
+    const dInp = document.createElement('input'); dInp.id = 'cnc-cut-len-inp'; dInp.type = 'number'; dInp.step = '1'; dInp.value = '120';
+    const out = document.createElement('div'); out.id = 'cnc-thread-cycle-out';
+    const calc = () => {
+      const pitch = Math.max(0.1, Number(pInp.value) || 1.5), len = Math.max(1, Number(dInp.value) || 120);
+      const feed = Math.max(1, Number(document.getElementById('cnc-calc-fz')?.value) || 0.1) * Math.max(1, Number(document.getElementById('cnc-calc-teeth')?.value) || 4) * Math.max(1, Number(document.getElementById('cnc-calc-vc')?.value) || 150);
+      out.textContent = 'Thread H: ' + (0.6495 * pitch).toFixed(2) + ' mm | Est Cut: ' + (len / feed).toFixed(2) + ' min';
+    };
+    pInp.addEventListener('input', calc); dInp.addEventListener('input', calc); calc();
+    box.append(pInp, dInp, out); panel.appendChild(box);
+  }
+  document.addEventListener('DOMContentLoaded', mountThreadAndCycleHelper);
+  if (document.readyState !== 'loading') mountThreadAndCycleHelper();
   if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => setTimeout(mountMultiModelSim, 50));
 } else {
