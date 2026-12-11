@@ -638,5 +638,13 @@
       "topic": "local-ai-agent",
       "summary": "Local-first autonomous agent harness with CLI and web UI, Ollama support, skills, and background memory"
     }
+  ],
+  "offline_ai_resources": [
+    {
+      "repo": "Wakoma/OfflineAI",
+      "url": "https://github.com/Wakoma/OfflineAI",
+      "topic": "offline-ai",
+      "summary": "Local/Offline Machine Learning Resources and lightweight AI tools built with llama.cpp and small language models"
+    }
   ]
 }

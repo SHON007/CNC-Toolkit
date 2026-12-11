@@ -525,3 +525,21 @@ window.cncOfflineGeneratePlan = function(promptText) {
     }
   }
 })();
+
+
+(function seedWakomaOfflineAiIntoLocalAgentDb() {
+  if (!window.cncLocalAgentDb || typeof window.cncLocalAgentDb.getAll !== 'function' || typeof window.cncLocalAgentDb.add !== 'function') {
+    return;
+  }
+  const entry = {
+    id: 'repo_wakoma_offline_ai',
+    topic: 'offline-ai',
+    title: 'Wakoma/OfflineAI',
+    content: 'https://github.com/Wakoma/OfflineAI — каталог с локални/офлайн AI инструменти, llama.cpp и малки езикови модели за работа без интернет.',
+    tags: ['wakoma', 'offlineai', 'llama.cpp', 'offline', 'slm']
+  };
+  const existingIds = new Set(window.cncLocalAgentDb.getAll().map(x => x && x.id));
+  if (!existingIds.has(entry.id)) {
+    window.cncLocalAgentDb.add(entry);
+  }
+})();
