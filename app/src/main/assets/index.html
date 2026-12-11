@@ -147,34 +147,36 @@ function removeCamFab(){const f=document.getElementById('cnc-cam-fab');if(f)f.re
       const c=document.createElement('canvas');
       c.width=v.videoWidth||1280;
       c.height=v.videoHeight||720;
-      const x=c.getContext('2d');
-      if(x)x.drawImage(v,0,0,c.width,c.height);
-      v.srcObject.getTracks().forEach(t=>{try{t.stop();}catch(e){}});
+      const g=c.getContext('2d');
+      if(g && v.videoWidth>0 && v.videoHeight>0)g.drawImage(v,0,0,c.width,c.height);
+      try{v.srcObject.getTracks().forEach(t=>t.stop());}catch(_){}
       v.srcObject=null;
       v.style.display='none';
       if(btn && btn.dataset && btn.dataset.l)btn.textContent=btn.dataset.l;
-      if(typeof done==='function')done(c);
-    }catch(err){
-      console.warn('Capture error:',err);
+      if(typeof done==='function'){
+        try{done(c);}catch(err){console.warn('done err:',err);}
+      }
+    }catch(e){
+      console.warn('capture err:',e);
     }
     return;
   }
   try{
-    const stream=await navigator.mediaDevices.getUserMedia({
+    const st=await navigator.mediaDevices.getUserMedia({
       video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},
       audio:false
     });
-    v.srcObject=stream;
+    v.srcObject=st;
     v.muted=true;
     v.playsInline=true;
     v.setAttribute('playsinline','');
     v.style.display='block';
-    await new Promise(r=>{
-      if(v.readyState>=2 && v.videoWidth>0)return r();
-      const onReady=()=>{clearTimeout(tm);r();};
-      const tm=setTimeout(r,1500);
-      v.addEventListener('loadeddata',onReady,{once:true});
-      v.addEventListener('canplay',onReady,{once:true});
+    await new Promise(res=>{
+      if(v.readyState>=2 && v.videoWidth>0)return res();
+      const doneEv=()=>{clearTimeout(tm);res();};
+      const tm=setTimeout(doneEv,2000);
+      v.addEventListener('loadeddata',doneEv,{once:true});
+      v.addEventListener('canplay',doneEv,{once:true});
     });
     await v.play().catch(()=>{});
     if(btn && !btn.dataset.l)btn.dataset.l=btn.textContent;
@@ -184,13 +186,13 @@ function removeCamFab(){const f=document.getElementById('cnc-cam-fab');if(f)f.re
     fab.type='button';
     fab.id='cnc-cam-fab';
     fab.textContent='Снимай';
-    fab.style.cssText='position:fixed;right:20px;bottom:28px;width:56px;height:56px;padding:0;border-radius:50%;z-index:10004;border:none;background:#f59e0b;color:#111827;font-weight:700;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.45);cursor:pointer;';
+    fab.style.cssText='position:fixed;right:14px;bottom:24px;width:54px;height:54px;border-radius:50%;z-index:10004;border:none;background:#f59e0b;color:#111827;font-weight:700;font-size:12px;cursor:pointer;';
     fab.onclick=()=>cam(btn,v,done);
     document.body.appendChild(fab);
   }catch(e){
     removeCamFab();
     if(btn && btn.dataset && btn.dataset.l)btn.textContent=btn.dataset.l;
-    console.warn('Camera start error:',e);
+    console.warn('cam start err:',e);
   }
 }
 function al(q){q=String(q).trim().toUpperCase();const n=/^\d+$/.test(q)?+q:0,a=n&&(my[n]||AL[n]);if(a)return`${q}: ${a[0]}\nРешение: ${a[1]}`;
@@ -4907,6 +4909,90 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
       }
       if (origApply) origApply.click();
     });
+  }
+})();
+</script>
+
+
+<div id="cnc-qr-drawer" style="display:none;position:fixed;right:14px;bottom:232px;z-index:10005;width:240px;padding:10px;border-radius:10px;background:#111827;color:#f9fafb;border:1px solid rgba(255,255,255,.22);box-shadow:0 8px 24px rgba(0,0,0,.55);">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+    <span style="font-weight:700;font-size:13px;">QR скенер</span>
+    <button type="button" id="cnc-qr-hide" style="background:none;border:none;color:#f9fafb;font-size:14px;cursor:pointer;">Скрий ✕</button>
+  </div>
+  <button type="button" id="cnc-qr-open-cam" style="width:100%;padding:7px;border:none;border-radius:6px;background:#f59e0b;color:#111827;font-weight:700;cursor:pointer;margin-bottom:6px;">Включи / Спри QR</button>
+  <div style="display:flex;gap:6px;">
+    <input id="cnc-qr-quick-val" type="text" placeholder="IP:PORT или текст" style="flex:1;padding:5px 7px;border-radius:6px;border:1px solid #374151;background:#0f172a;color:#fff;font-size:12px;">
+    <button type="button" id="cnc-qr-quick-ok" style="padding:5px 9px;border:none;border-radius:6px;background:#2563eb;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">OK</button>
+  </div>
+</div>
+<button type="button" id="cnc-qr-toggle" title="QR меню (задръж за прибиране)" style="position:fixed;right:14px;bottom:172px;width:48px;height:48px;border-radius:50%;z-index:10004;border:none;background:#2563eb;color:#fff;font-weight:700;font-size:12px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer;">QR</button>
+<button type="button" id="cnc-voice-fab" title="Гласово въвеждане" style="position:fixed;right:72px;bottom:172px;width:48px;height:48px;border-radius:50%;z-index:10004;border:none;background:#10b981;color:#111827;font-weight:700;font-size:18px;box-shadow:0 4px 14px rgba(0,0,0,.4);cursor:pointer;">🎤</button>
+<div id="cnc-edge-tab" title="Покажи бутоните" style="display:none;position:fixed;right:0;bottom:164px;width:24px;height:72px;border-radius:10px 0 0 10px;background:#2563eb;color:#fff;z-index:10006;align-items:center;justify-content:center;font-weight:700;font-size:16px;box-shadow:-2px 4px 12px rgba(0,0,0,.45);cursor:pointer;user-select:none;">‹</div>
+<script>
+(function(){
+  if (window.__cncUiFixV3) return;
+  window.__cncUiFixV3 = true;
+  const qBtn = document.getElementById('cnc-qr-toggle');
+  const qDrawer = document.getElementById('cnc-qr-drawer');
+  const qHide = document.getElementById('cnc-qr-hide');
+  const qCam = document.getElementById('cnc-qr-open-cam');
+  const qInp = document.getElementById('cnc-qr-quick-val');
+  const qOk = document.getElementById('cnc-qr-quick-ok');
+  const vBtn = document.getElementById('cnc-voice-fab');
+  const edge = document.getElementById('cnc-edge-tab');
+
+  if (qBtn && qDrawer) {
+    qBtn.addEventListener('click', () => {
+      qDrawer.style.display = (qDrawer.style.display === 'none' || !qDrawer.style.display) ? 'block' : 'none';
+    });
+  }
+  if (qHide && qDrawer) qHide.addEventListener('click', () => { qDrawer.style.display = 'none'; });
+  if (qCam) qCam.addEventListener('click', () => { const o = document.getElementById('cnc-qr-start-btn'); if (o) o.click(); });
+  if (qOk && qInp) {
+    qOk.addEventListener('click', () => {
+      const t = document.getElementById('cnc-qr-input');
+      const a = document.getElementById('cnc-qr-apply-btn');
+      if (t) { t.value = qInp.value; t.dispatchEvent(new Event('input', { bubbles: true })); }
+      if (a) a.click();
+    });
+  }
+  if (vBtn) {
+    vBtn.addEventListener('click', () => {
+      const el = document.activeElement;
+      const isField = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA');
+      const target = isField ? el : (document.getElementById('q2') || document.getElementById('an'));
+      if (typeof window.cncStartVoiceInput === 'function') window.cncStartVoiceInput(target, 'bg-BG');
+    });
+  }
+
+  function setDock(docked) {
+    ['cnc-qr-toggle', 'cnc-voice-fab', 'cnc-qr-drawer'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (docked) {
+        el.dataset.prev = el.style.display || '';
+        el.style.display = 'none';
+      } else {
+        el.style.display = (id === 'cnc-qr-drawer') ? (el.dataset.prev === 'block' ? 'block' : 'none') : 'block';
+      }
+    });
+    if (edge) edge.style.display = docked ? 'flex' : 'none';
+  }
+
+  let timer = null;
+  [qBtn, vBtn].forEach(btn => {
+    if (!btn) return;
+    const start = () => { clearTimeout(timer); timer = setTimeout(() => setDock(true), 450); };
+    const stop = () => clearTimeout(timer);
+    btn.addEventListener('touchstart', start, { passive: true });
+    btn.addEventListener('mousedown', start);
+    btn.addEventListener('touchend', stop);
+    btn.addEventListener('mouseup', stop);
+    btn.addEventListener('mouseleave', stop);
+  });
+  if (edge) {
+    edge.addEventListener('click', () => setDock(false));
+    edge.addEventListener('touchstart', () => setDock(false), { passive: true });
   }
 })();
 </script>
