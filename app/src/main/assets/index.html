@@ -5426,4 +5426,46 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function(){
+  if (window.__cncMachinePrioritySortV1) return;
+  window.__cncMachinePrioritySortV1 = true;
+
+  function activeMachineFilter() {
+    const v = (document.getElementById("mach")?.value || document.getElementById("mdl")?.value || "").trim().toLowerCase();
+    return (!v || v === "обща / не указана машина") ? "" : v;
+  }
+
+  function rankByMachine(list, filter) {
+    if (!Array.isArray(list) || !filter) return Array.isArray(list) ? list : [];
+    const matched = [];
+    const rest = [];
+    for (const item of list) {
+      const hay = [item?.code, item?.title, item?.machine, item?.cause, item?.fix]
+        .filter(Boolean).join(" ").toLowerCase();
+      if (hay.includes(filter)) matched.push(item);
+      else rest.push(item);
+    }
+    return matched.concat(rest);
+  }
+
+  if (typeof window.runOfflineAiDiagnosis === "function" && !window.runOfflineAiDiagnosis.__cncPriorityWrapped) {
+    const prev = window.runOfflineAiDiagnosis;
+    const next = function(query, kb) {
+      const f = activeMachineFilter();
+      const sortedKb = rankByMachine(kb, f);
+      const res = prev.call(this, query, sortedKb);
+      if (Array.isArray(res)) return rankByMachine(res, f);
+      if (res && Array.isArray(res.matches)) {
+        res.matches = rankByMachine(res.matches, f);
+      }
+      return res;
+    };
+    next.__cncPriorityWrapped = true;
+    window.runOfflineAiDiagnosis = next;
+  }
+})();
+</script>
+
 </body></html>
