@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { GcodeToolsPanel } from "./GcodeToolsPanel";
+import { CncWiseShell, type ShellSection } from "./CncWiseShell";
 import {
   calculateFeedsAndSpeeds,
   auditGcode,
@@ -26,7 +28,7 @@ import {
   type MaintenanceTask,
 } from "../core";
 
-type ActiveTab = "technician" | "maintenance" | "repairs" | "gcode" | "backup";
+type ActiveTab = ShellSection;
 
 const DEFAULT_MACHINES: FleetMachine[] = [
   {
@@ -111,6 +113,9 @@ export const ToolkitPanel: React.FC = () => {
   const [gcodeText, setGcodeText] = useState<string>(() =>
     loadFromStorage<string>("cnc_toolkit_gcode", "G21 G90\nS1800 M03\nG0 X0 Y0 Z50\nG1 Z-2 F250\nG0 Z50\nM30")
   );
+  const [selectedMachineId, setSelectedMachineId] = useState<string>(() =>
+    loadFromStorage<string>("cnc_toolkit_selected_machine_id", "")
+  );
 
   // Диагностика / AI Technician
   const [symptomInput, setSymptomInput] = useState("280-03E8");
@@ -167,6 +172,9 @@ export const ToolkitPanel: React.FC = () => {
   useEffect(() => {
     saveToStorage("cnc_toolkit_gcode", gcodeText);
   }, [gcodeText]);
+  useEffect(() => {
+    saveToStorage("cnc_toolkit_selected_machine_id", selectedMachineId);
+  }, [selectedMachineId]);
 
   const activeProfile = useMemo(() => getMachineProfile(machineKind), [machineKind]);
   const diagnostics = useMemo(
@@ -398,7 +406,35 @@ export const ToolkitPanel: React.FC = () => {
     }
   }
 
+  const shellSection: ShellSection = activeTab;
+
+  function handleShellSelect(next: ShellSection) {
+    setActiveTab(next);
+  }
+
+  function handleSelectMachineById(id: string) {
+    const m = machines.find((x) => x.id === id);
+    if (!m) return;
+    setSelectedMachineId(id);
+    setMachineKind(m.kind);
+    setMachineHours(m.hours);
+    setControlFamily(m.controlModel);
+    setRepairMachine(m.name);
+  }
+
   return (
+    <CncWiseShell
+      section={shellSection}
+      onSelect={handleShellSelect}
+      machines={machines}
+      selectedMachineId={selectedMachineId}
+      onSelectMachine={handleSelectMachineById}
+      tasks={tasks}
+      repairs={repairs}
+      machineHours={machineHours}
+      statusMsg={statusMsg}
+      onCompleteTask={handleCompleteTask}
+    >
     <section
       className="toolkit-panel"
       style={{
@@ -432,30 +468,6 @@ export const ToolkitPanel: React.FC = () => {
           {activeProfile.spindleOrPowerHint}
         </p>
       </header>
-
-      <nav style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 14 }}>
-        <button type="button" onClick={() => setActiveTab("technician")}>
-          1. AI Technician &amp; Аларми
-        </button>
-        <button type="button" onClick={() => setActiveTab("maintenance")}>
-          2. Превантивна поддръжка
-        </button>
-        <button type="button" onClick={() => setActiveTab("repairs")}>
-          3. Ремонт на компоненти ({repairSummary.activeIssues} активни)
-        </button>
-        <button type="button" onClick={() => setActiveTab("gcode")}>
-          4. Програми, Флашка / Снимка &amp; Режими
-        </button>
-        <button type="button" onClick={() => setActiveTab("backup")}>
-          5. Бекъп / Експорт
-        </button>
-      </nav>
-
-      {statusMsg && (
-        <p style={{ padding: "8px 10px", border: "1px solid #888", borderRadius: 6 }}>
-          <strong>Статус:</strong> {statusMsg}
-        </p>
-      )}
 
       {activeTab === "technician" && (
         <div>
@@ -788,6 +800,23 @@ export const ToolkitPanel: React.FC = () => {
         </div>
       )}
 
+      {activeTab === "tools" && (
+        <GcodeToolsPanel
+          gcodeText={gcodeText}
+          onLoadExample={(code) => {
+            setGcodeText(code);
+            setStatusMsg("Заредена е примерна програма.");
+          }}
+          onApplyPreset={(p) => {
+            setDiameterMm(p.diameterMm);
+            setFlutes(p.flutes);
+            setCuttingSpeedMMin(p.cuttingSpeedMMin);
+            setFeedPerToothMm(p.feedPerToothMm);
+            setStatusMsg("Пресетът е приложен към калкулатора за режими (таб 4).");
+          }}
+        />
+      )}
+
       {activeTab === "backup" && (
         <div>
           <h3>Експорт и импорт на данни (JSON снимка)</h3>
@@ -812,5 +841,6 @@ export const ToolkitPanel: React.FC = () => {
         </div>
       )}
     </section>
+    </CncWiseShell>
   );
 };

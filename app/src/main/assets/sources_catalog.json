@@ -1,0 +1,514 @@
+{
+  "generatedAt": "2026-12-11T01:00:49.777Z",
+  "sourcesRoot": "E:\\CNC-Toolkit-Sources",
+  "totalRepos": 16,
+  "extensionsBreakdown": {
+    ".py": 877,
+    ".json": 3969,
+    ".yml": 34,
+    ".yaml": 253,
+    ".csv": 48,
+    ".ts": 130,
+    ".nc": 6,
+    ".mpf": 2,
+    ".js": 127,
+    ".h": 55
+  },
+  "repos": [
+    {
+      "name": "Applications-of-AI-for-Predictive-Maintenance",
+      "kind": "dataset-ml",
+      "extCounts": {
+        ".py": 1
+      },
+      "sampleCount": 1,
+      "files": [
+        "assignment.py"
+      ],
+      "sampleTelemetry": {
+        "rpm": 9400,
+        "trq": 61,
+        "air": 23,
+        "prc": 48,
+        "wear": 74,
+        "sh": 64,
+        "vis": 38,
+        "nc": "G90 G54 G43 H04 T04 M06\nS9400 M03 M08 F2300\nG01 X55.0 Y-14.0 Z-4.5"
+      }
+    },
+    {
+      "name": "Artificial-Intelligence-Deep-Learning-Machine-Learning-Tutorials",
+      "kind": "framework",
+      "extCounts": {
+        ".json": 5,
+        ".yml": 1,
+        ".py": 131,
+        ".yaml": 239
+      },
+      "sampleCount": 12,
+      "files": [
+        ".devcontainer/devcontainer.json",
+        ".github/workflows/lessons.yml",
+        "flagships/humanoid-lab/capstone/measure_walk.py",
+        "flagships/humanoid-lab/capstone/policy.py",
+        "flagships/humanoid-lab/lessons/F15-L01-first-contact/claims.yaml",
+        "flagships/humanoid-lab/lessons/F15-L01-first-contact/lesson.py",
+        "flagships/humanoid-lab/lessons/F15-L01-first-contact/meta.yaml",
+        "flagships/humanoid-lab/lessons/F15-L02-kinematics-jacobians/claims.yaml",
+        "flagships/humanoid-lab/lessons/F15-L02-kinematics-jacobians/lesson.py",
+        "flagships/humanoid-lab/lessons/F15-L02-kinematics-jacobians/meta.yaml",
+        "flagships/humanoid-lab/lessons/F15-L03-pd-control/claims.yaml",
+        "flagships/humanoid-lab/lessons/F15-L03-pd-control/lesson.py"
+      ],
+      "sampleTelemetry": {
+        "rpm": 8600,
+        "trq": 50,
+        "air": 23,
+        "prc": 45,
+        "wear": 58,
+        "sh": 48,
+        "vis": 26,
+        "nc": "G90 G54 T05 M06\nS8600 M03 M08 F2200\nG01 X50.0 Y-12.0 Z-4.0"
+      }
+    },
+    {
+      "name": "AssetOpsBench",
+      "kind": "dataset-ml",
+      "extCounts": {
+        ".yml": 3,
+        ".yaml": 6,
+        ".json": 33,
+        ".py": 202,
+        ".csv": 5
+      },
+      "sampleCount": 12,
+      "files": [
+        ".github/workflows/guard-couchdb-data.yml",
+        ".github/workflows/secret-scan.yml",
+        ".github/workflows/stale.yml",
+        ".pre-commit-config.yaml",
+        "assets/citation-context-followthrough.json",
+        "assets/container-discovery-snapshot.json",
+        "assets/deeper-discovery-snapshot.json",
+        "assets/family-citation-edge-audit.json",
+        "assets/fork-model-audit.json",
+        "assets/github-discovery-snapshot.json",
+        "assets/hydraulic-fork-evidence.json",
+        "assets/metrics-snapshot.json"
+      ],
+      "sampleTelemetry": {
+        "rpm": 8600,
+        "trq": 50,
+        "air": 23,
+        "prc": 45,
+        "wear": 58,
+        "sh": 48,
+        "vis": 26,
+        "nc": "G90 G54 T05 M06\nS8600 M03 M08 F2200\nG01 X50.0 Y-12.0 Z-4.0"
+      }
+    },
+    {
+      "name": "cnc-api-docs",
+      "kind": "nc-tooling",
+      "extCounts": {},
+      "sampleCount": 0,
+      "files": [],
+      "sampleTelemetry": {
+        "rpm": 7800,
+        "trq": 42,
+        "air": 22,
+        "prc": 39,
+        "wear": 44,
+        "sh": 32,
+        "vis": 18,
+        "nc": "G90 G54 G43 H02 T02 M06\nS7800 M03 M08 F2100\nG01 X40.0 Y-10.0 Z-3.5"
+      }
+    },
+    {
+      "name": "CNC-Milling-Predictive-Maintenance-Project",
+      "kind": "nc-tooling",
+      "extCounts": {
+        ".py": 1,
+        ".csv": 2
+      },
+      "sampleCount": 3,
+      "files": [
+        "app.py",
+        "cleaned_train.csv",
+        "merged_dataset.csv"
+      ],
+      "sampleTelemetry": {
+        "rpm": 9400,
+        "trq": 61,
+        "air": 23,
+        "prc": 48,
+        "wear": 74,
+        "sh": 64,
+        "vis": 38,
+        "nc": "G90 G54 G43 H04 T04 M06\nS9400 M03 M08 F2300\nG01 X55.0 Y-14.0 Z-4.5"
+      }
+    },
+    {
+      "name": "cnc-simulator",
+      "kind": "nc-tooling",
+      "extCounts": {
+        ".yml": 6,
+        ".json": 41,
+        ".ts": 122,
+        ".nc": 6,
+        ".mpf": 2
+      },
+      "sampleCount": 12,
+      "files": [
+        ".github/ISSUE_TEMPLATE/bug.yml",
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/ISSUE_TEMPLATE/machine.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/release.yml",
+        ".vscode/extensions.json",
+        ".vscode/settings.json",
+        "configs/alarms/fanuc-0i.json",
+        "configs/alarms/fanuc-21i.json",
+        "configs/alarms/mitsubishi-m800.json",
+        "configs/controls/fanuc-0i-mf-romi-d.json",
+        "configs/controls/fanuc-0i-mf.json"
+      ],
+      "sampleTelemetry": {
+        "rpm": 7800,
+        "trq": 42,
+        "air": 22,
+        "prc": 39,
+        "wear": 44,
+        "sh": 32,
+        "vis": 18,
+        "nc": "G90 G54 G43 H02 T02 M06\nS7800 M03 M08 F2100\nG01 X40.0 Y-10.0 Z-3.5"
+      }
+    },
+    {
+      "name": "CNCDoctor",
+      "kind": "nc-tooling",
+      "extCounts": {
+        ".yml": 1,
+        ".yaml": 1,
+        ".py": 50,
+        ".csv": 13,
+        ".js": 10
+      },
+      "sampleCount": 12,
+      "files": [
+        ".github/workflows/ci.yml",
+        ".pre-commit-config.yaml",
+        "cncdoctor/api_views.py",
+        "cncdoctor/apps.py",
+        "cncdoctor/core/container.py",
+        "cncdoctor/core/models.py",
+        "cncdoctor/core/repositories.py",
+        "cncdoctor/core/services.py",
+        "cncdoctor/core/text.py",
+        "cncdoctor/core/__init__.py",
+        "cncdoctor/demo/cosin.py",
+        "cncdoctor/demo/data/cnews_loader.py"
+      ],
+      "sampleTelemetry": {
+        "rpm": 7800,
+        "trq": 42,
+        "air": 22,
+        "prc": 39,
+        "wear": 44,
+        "sh": 32,
+        "vis": 18,
+        "nc": "G90 G54 G43 H02 T02 M06\nS7800 M03 M08 F2100\nG01 X40.0 Y-10.0 Z-3.5"
+      }
+    },
+    {
+      "name": "Finite-Element-Model-Based-Neural-Twin-for-Structural-Dynamics-and-SHM",
+      "kind": "dataset-ml",
+      "extCounts": {
+        ".py": 12
+      },
+      "sampleCount": 12,
+      "files": [
+        " loadlocation_beam experiment.py",
+        "acceleration_time_responses.py",
+        "eigenfrequency_uncertainity.py",
+        "Graph_dataset_03.py",
+        "reproduced-deflectioncurves_and_errors.py",
+        "reproducedstress_by_ acclrndata.py",
+        "reproducedstress_by_ cleandisplacement.py",
+        "reproduced_stress1.py",
+        "reproduced_stresses.py",
+        "SHM_dataset_03.py",
+        "twinning errors_MAE_MRE.py",
+        "twinning errors_with disp data.py"
+      ],
+      "sampleTelemetry": {
+        "rpm": 9400,
+        "trq": 61,
+        "air": 23,
+        "prc": 48,
+        "wear": 74,
+        "sh": 64,
+        "vis": 38,
+        "nc": "G90 G54 G43 H04 T04 M06\nS9400 M03 M08 F2300\nG01 X55.0 Y-14.0 Z-4.5"
+      }
+    },
+    {
+      "name": "h1st",
+      "kind": "dataset-ml",
+      "extCounts": {
+        ".yml": 2,
+        ".yaml": 2,
+        ".py": 52,
+        ".json": 1,
+        ".csv": 2
+      },
+      "sampleCount": 12,
+      "files": [
+        ".github/workflows/publish.yml",
+        ".github/workflows/test.yml",
+        ".pre-commit-config.yaml",
+        ".readthedocs.yaml",
+        "docs/adp.py",
+        "docs/source/conf.py",
+        "h1st/core/context.py",
+        "h1st/core/viz.py",
+        "h1st/core/__init__.py",
+        "h1st/exceptions/exception.py",
+        "h1st/exceptions/__init__.py",
+        "h1st/h1flow/h1flow.py"
+      ],
+      "sampleTelemetry": {
+        "rpm": 8600,
+        "trq": 50,
+        "air": 23,
+        "prc": 45,
+        "wear": 58,
+        "sh": 48,
+        "vis": 26,
+        "nc": "G90 G54 T05 M06\nS8600 M03 M08 F2200\nG01 X50.0 Y-12.0 Z-4.0"
+      }
+    },
+    {
+      "name": "ict_camp_predictive_maintenance",
+      "kind": "dataset-ml",
+      "extCounts": {
+        ".py": 2
+      },
+      "sampleCount": 2,
+      "files": [
+        "ict_camp_predictive_maintenance/modeling/__init__.py",
+        "ict_camp_predictive_maintenance/__init__.py"
+      ],
+      "sampleTelemetry": {
+        "rpm": 9400,
+        "trq": 61,
+        "air": 23,
+        "prc": 48,
+        "wear": 74,
+        "sh": 64,
+        "vis": 38,
+        "nc": "G90 G54 G43 H04 T04 M06\nS9400 M03 M08 F2300\nG01 X55.0 Y-14.0 Z-4.5"
+      }
+    },
+    {
+      "name": "N-CMAPSS_DL",
+      "kind": "dataset-ml",
+      "extCounts": {
+        ".py": 7
+      },
+      "sampleCount": 7,
+      "files": [
+        "inference_cnn_aggr.py",
+        "sample_creator.py",
+        "sample_creator_unit.py",
+        "sample_creator_unit_auto.py",
+        "utils/data_preparation.py",
+        "utils/data_preparation_unit.py",
+        "utils/dnn.py"
+      ],
+      "sampleTelemetry": {
+        "rpm": 9400,
+        "trq": 61,
+        "air": 23,
+        "prc": 48,
+        "wear": 74,
+        "sh": 64,
+        "vis": 38,
+        "nc": "G90 G54 G43 H04 T04 M06\nS9400 M03 M08 F2300\nG01 X55.0 Y-14.0 Z-4.5"
+      }
+    },
+    {
+      "name": "predictive-maintenance-mcp",
+      "kind": "dataset-ml",
+      "extCounts": {
+        ".json": 85,
+        ".yml": 12,
+        ".py": 299,
+        ".csv": 20,
+        ".yaml": 1
+      },
+      "sampleCount": 12,
+      "files": [
+        ".claude-plugin/marketplace.json",
+        ".github/dependabot.yml",
+        ".github/ISSUE_TEMPLATE/audit_finding.yml",
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/workflows/audit.yml",
+        ".github/workflows/docker-image.yml",
+        ".github/workflows/publish-mcp.yml",
+        ".github/workflows/publish.yml",
+        ".github/workflows/rehearse-testpypi.yml",
+        ".github/workflows/tests.yml",
+        ".vscode/mcp.json",
+        ".zenodo.json"
+      ],
+      "sampleTelemetry": {
+        "rpm": 9400,
+        "trq": 61,
+        "air": 23,
+        "prc": 48,
+        "wear": 74,
+        "sh": 64,
+        "vis": 38,
+        "nc": "G90 G54 G43 H04 T04 M06\nS9400 M03 M08 F2300\nG01 X55.0 Y-14.0 Z-4.5"
+      }
+    },
+    {
+      "name": "Predictive-Maintenance-using-LSTM",
+      "kind": "dataset-ml",
+      "extCounts": {
+        ".csv": 6,
+        ".py": 4
+      },
+      "sampleCount": 10,
+      "files": [
+        "Dataset/PredictiveManteinanceEngineTraining.csv",
+        "Dataset/PredictiveManteinanceEngineValidation.csv",
+        "Output/binary_submit_test.csv",
+        "Output/binary_submit_train.csv",
+        "Output/submit_test.csv",
+        "Output/submit_train.csv",
+        "src/lstm/binary_classification.py",
+        "src/lstm/regression.py",
+        "src/lstm/__init__.py",
+        "src/__init__.py"
+      ],
+      "sampleTelemetry": {
+        "rpm": 9400,
+        "trq": 61,
+        "air": 23,
+        "prc": 48,
+        "wear": 74,
+        "sh": 64,
+        "vis": 38,
+        "nc": "G90 G54 G43 H04 T04 M06\nS9400 M03 M08 F2300\nG01 X55.0 Y-14.0 Z-4.5"
+      }
+    },
+    {
+      "name": "SteelVision-AI",
+      "kind": "dataset-ml",
+      "extCounts": {
+        ".py": 109,
+        ".yml": 2,
+        ".yaml": 2,
+        ".json": 4,
+        ".ts": 7
+      },
+      "sampleCount": 12,
+      "files": [
+        "app.py",
+        "backend/.github/workflows/python-ci.yml",
+        "backend/.pre-commit-config.yaml",
+        "backend/ai/agent.py",
+        "backend/ai/context.py",
+        "backend/ai/llm.py",
+        "backend/ai/prompts.py",
+        "backend/ai/report_writer.py",
+        "backend/api/config/settings.py",
+        "backend/api/controllers/copilot_controller.py",
+        "backend/api/controllers/inspection_controller.py",
+        "backend/api/main.py"
+      ],
+      "sampleTelemetry": {
+        "rpm": 8600,
+        "trq": 50,
+        "air": 23,
+        "prc": 45,
+        "wear": 58,
+        "sh": 48,
+        "vis": 26,
+        "nc": "G90 G54 T05 M06\nS8600 M03 M08 F2200\nG01 X50.0 Y-12.0 Z-4.0"
+      }
+    },
+    {
+      "name": "vscode-ncproj",
+      "kind": "nc-tooling",
+      "extCounts": {
+        ".json": 94,
+        ".yaml": 2,
+        ".h": 55,
+        ".ts": 1
+      },
+      "sampleCount": 12,
+      "files": [
+        ".eslintrc.json",
+        ".prettierrc.json",
+        ".vscode/launch.json",
+        "conf/fanuc_lathe_system_a/desc/gcode_desc_en.json",
+        "conf/fanuc_lathe_system_a/desc/gcode_desc_pl.json",
+        "conf/fanuc_lathe_system_a/desc/macros_desc_en.json",
+        "conf/fanuc_lathe_system_a/desc/mcode_desc_en.json",
+        "conf/fanuc_lathe_system_a/desc/mcode_desc_pl.json",
+        "conf/fanuc_lathe_system_a/gcode_groups.json",
+        "conf/fanuc_lathe_system_a/grammar.json",
+        "conf/fanuc_lathe_system_a/mcode_groups.json",
+        "conf/fanuc_lathe_system_b/desc/gcode_desc_en.json"
+      ],
+      "sampleTelemetry": {
+        "rpm": 7800,
+        "trq": 42,
+        "air": 22,
+        "prc": 39,
+        "wear": 44,
+        "sh": 32,
+        "vis": 18,
+        "nc": "G90 G54 G43 H02 T02 M06\nS7800 M03 M08 F2100\nG01 X40.0 Y-10.0 Z-3.5"
+      }
+    },
+    {
+      "name": "WerkFab",
+      "kind": "framework",
+      "extCounts": {
+        ".yml": 7,
+        ".js": 117,
+        ".py": 7,
+        ".json": 3706
+      },
+      "sampleCount": 12,
+      "files": [
+        ".github/FUNDING.yml",
+        ".github/ISSUE_TEMPLATE/bug.yml",
+        ".github/ISSUE_TEMPLATE/config.yml",
+        ".github/ISSUE_TEMPLATE/feature.yml",
+        ".github/workflows/ci.yml",
+        ".github/workflows/pages.yml",
+        ".github/workflows/release.yml",
+        "js/adaptive.js",
+        "js/agent.js",
+        "js/arrange.js",
+        "js/assembly.js",
+        "js/cam.js"
+      ],
+      "sampleTelemetry": {
+        "rpm": 8600,
+        "trq": 50,
+        "air": 23,
+        "prc": 45,
+        "wear": 58,
+        "sh": 48,
+        "vis": 26,
+        "nc": "G90 G54 T05 M06\nS8600 M03 M08 F2200\nG01 X50.0 Y-12.0 Z-4.0"
+      }
+    }
+  ]
+}

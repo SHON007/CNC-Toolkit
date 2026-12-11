@@ -9,3 +9,4 @@ export * from "./programAnalyzer";
 export * from "./componentRepair";
 export * from "./storage";
 export * from "./backup";
+export * from "./gcodeTools";
