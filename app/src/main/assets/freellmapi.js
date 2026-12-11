@@ -464,3 +464,35 @@ window.cncOfflineGeneratePlan = function(promptText) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attach);
   else attach();
 })();
+
+
+(function bindSaveGeneratedPlanButton() {
+  if (typeof document === 'undefined') return;
+  function attachSavePlan() {
+    if (document.getElementById('cnc-save-plan-btn')) return;
+    const anchor = document.getElementById('cnc-offline-gen-btn') || document.getElementById('cnc-export-learned-btn');
+    if (!anchor || !anchor.parentElement) return;
+    const saveBtn = document.createElement('button');
+    saveBtn.id = 'cnc-save-plan-btn';
+    saveBtn.type = 'button';
+    saveBtn.textContent = 'Запиши плана в паметта';
+    saveBtn.style.cssText = 'margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:6px;border:1px solid rgba(52,211,153,0.55);background:#064e3b;color:#d1fae5;font-weight:600;cursor:pointer;';
+    saveBtn.onclick = () => {
+      const qEl = document.getElementById('q2') || document.getElementById('an') || document.getElementById('code');
+      const box = document.getElementById('ao2') || document.getElementById('aa') || document.getElementById('ao');
+      const qVal = (qEl && typeof qEl.value === 'string' && qEl.value.trim()) ? qEl.value.trim() : 'Генериран офлайн план';
+      const planVal = (box && box.textContent && box.textContent.trim())
+        ? box.textContent.trim()
+        : (typeof window.cncOfflineGeneratePlan === 'function' ? window.cncOfflineGeneratePlan(qVal) : 'Запазен план.');
+      if (typeof window.cncLearnCase === 'function') {
+        window.cncLearnCase(qVal, 'Запазен генериран офлайн план.', planVal);
+      }
+      if (box) {
+        box.textContent = planVal + '\n\n[Планът е записан в самообучаващата се офлайн база]';
+      }
+    };
+    anchor.insertAdjacentElement('afterend', saveBtn);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachSavePlan);
+  else attachSavePlan();
+})();
