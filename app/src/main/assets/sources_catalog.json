@@ -624,5 +624,19 @@
       "topic": "offline-ai-generator",
       "summary": "Local-first offline AI assistant and generator"
     }
+  ],
+  "local_ai_agent_topic": [
+    {
+      "repo": "AtomicBot-ai/atomic-agent",
+      "url": "https://github.com/AtomicBot-ai/atomic-agent",
+      "topic": "local-ai-agent",
+      "summary": "Local-first AI agent running open-weight models via llama.cpp with local state, skills, and traces"
+    },
+    {
+      "repo": "Natuworkguy/Flash",
+      "url": "https://github.com/Natuworkguy/Flash",
+      "topic": "local-ai-agent",
+      "summary": "Local-first autonomous agent harness with CLI and web UI, Ollama support, skills, and background memory"
+    }
   ]
 }

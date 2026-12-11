@@ -496,3 +496,32 @@ window.cncOfflineGeneratePlan = function(promptText) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachSavePlan);
   else attachSavePlan();
 })();
+
+
+(function seedAtomicAndFlashIntoLocalAgentDb() {
+  if (!window.cncLocalAgentDb || typeof window.cncLocalAgentDb.getAll !== 'function' || typeof window.cncLocalAgentDb.add !== 'function') {
+    return;
+  }
+  const seeds = [
+    {
+      id: 'repo_atomic_agent',
+      topic: 'local-ai-agent',
+      title: 'AtomicBot-ai/atomic-agent',
+      content: 'https://github.com/AtomicBot-ai/atomic-agent — локален AI агент с llama.cpp, локална памет, умения (skills) и контрол на стъпките.',
+      tags: ['atomic-agent', 'llama.cpp', 'local-ai-agent', 'offline']
+    },
+    {
+      id: 'repo_natuworkguy_flash',
+      topic: 'local-ai-agent',
+      title: 'Natuworkguy/Flash',
+      content: 'https://github.com/Natuworkguy/Flash — локален автономен агент с CLI/Web UI, Ollama и запазване на умения и памет.',
+      tags: ['flash', 'ollama', 'local-ai-agent', 'skills']
+    }
+  ];
+  const existingIds = new Set(window.cncLocalAgentDb.getAll().map(x => x && x.id));
+  for (const s of seeds) {
+    if (!existingIds.has(s.id)) {
+      window.cncLocalAgentDb.add(s);
+    }
+  }
+})();
