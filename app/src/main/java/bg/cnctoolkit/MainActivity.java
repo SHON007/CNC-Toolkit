@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.storage.StorageManager;
+import android.os.Environment;
 import android.provider.Settings;
 import android.util.Log;
 import android.webkit.JavascriptInterface;
@@ -113,6 +115,35 @@ public class MainActivity extends Activity {
     }
 
     private class NativeBridge {
+        @JavascriptInterface
+        public boolean hasUsbStorage() {
+            try {
+                File storageRoot = new File("/storage");
+                File[] dirs = storageRoot.listFiles();
+                if (dirs != null) {
+                    for (File d : dirs) {
+                        if (d != null && d.isDirectory()) {
+                            String name = d.getName();
+                            if (!"emulated".equals(name) && !"self".equals(name)) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+                if (android.os.Build.VERSION.SDK_INT >= 24) {
+                    StorageManager sm = (StorageManager) getSystemService(STORAGE_SERVICE);
+                    if (sm != null && sm.getStorageVolumes() != null) {
+                        for (android.os.storage.StorageVolume sv : sm.getStorageVolumes()) {
+                            if (sv != null && sv.isRemovable()) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            } catch (Exception ignored) {}
+            return false;
+        }
+
         @JavascriptInterface
         public void openAppSettings() {
             runOnUiThread(() -> {

@@ -728,3 +728,50 @@ window.cncIngestUsbDiagLog = async function(rawContent) {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachUsbControls);
   else attachUsbControls();
 })();
+
+
+window.cncCheckUsbFlashStatus = function() {
+  try {
+    if (window.Native && typeof window.Native.hasUsbStorage === 'function') {
+      return Boolean(window.Native.hasUsbStorage());
+    }
+  } catch (e) {}
+  return false;
+};
+
+(function bindUsbFlashStatusIndicator() {
+  if (typeof document === 'undefined') return;
+  function renderStatus() {
+    const anchor = document.getElementById('cnc-usb-import-log-btn') || document.getElementById('cnc-usb-diag-btn');
+    if (!anchor || !anchor.parentElement) return;
+    let badge = document.getElementById('cnc-usb-status-badge');
+    if (!badge) {
+      badge = document.createElement('span');
+      badge.id = 'cnc-usb-status-badge';
+      badge.style.cssText = 'display:inline-block;margin-top:8px;margin-left:8px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;';
+      anchor.insertAdjacentElement('afterend', badge);
+    }
+    const detected = window.cncCheckUsbFlashStatus();
+    if (detected) {
+      badge.textContent = 'USB флашка: разпозната';
+      badge.style.background = '#064e3b';
+      badge.style.color = '#a7f3d0';
+      badge.style.border = '1px solid rgba(52,211,153,0.6)';
+    } else {
+      badge.textContent = 'USB флашка: не е засечена (може да свалиш скрипта или да избереш файл ръчно)';
+      badge.style.background = '#1e293b';
+      badge.style.color = '#cbd5e1';
+      badge.style.border = '1px solid rgba(148,163,184,0.4)';
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      renderStatus();
+      setInterval(renderStatus, 3000);
+    });
+  } else {
+    renderStatus();
+    setInterval(renderStatus, 3000);
+  }
+})();
