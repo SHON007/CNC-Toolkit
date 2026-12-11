@@ -5875,4 +5875,104 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function(){
+  if (window.__cncDraggableFabsV1) return;
+  window.__cncDraggableFabsV1 = true;
+
+  const IDS = ["cnc-level-fab", "cnc-usb-fab", "cnc-voice-fab", "cnc-qr-toggle", "cnc-cam-fab", "cnc-fab"];
+
+  function clampPos(el, left, top) {
+    const rect = el.getBoundingClientRect();
+    const w = rect.width || 48;
+    const h = rect.height || 48;
+    const maxL = Math.max(4, window.innerWidth - w - 4);
+    const maxT = Math.max(4, window.innerHeight - h - 4);
+    return {
+      left: Math.min(maxL, Math.max(4, left)),
+      top: Math.min(maxT, Math.max(4, top))
+    };
+  }
+
+  function makeDraggable(el) {
+    if (!el || el.dataset.cncDraggableBound === "1") return;
+    el.dataset.cncDraggableBound = "1";
+    el.style.touchAction = "none";
+
+    let dragging = false;
+    let moved = false;
+    let startX = 0, startY = 0;
+    let origLeft = 0, origTop = 0;
+
+    el.addEventListener("pointerdown", (e) => {
+      if (e.button !== undefined && e.button !== 0 && e.pointerType === "mouse") return;
+      const rect = el.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      dragging = true;
+      moved = false;
+      el.style.left = rect.left + "px";
+      el.style.top = rect.top + "px";
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      try { el.setPointerCapture(e.pointerId); } catch (_) {}
+    }, { passive: true });
+
+    el.addEventListener("pointermove", (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.hypot(dx, dy) > 6) {
+        moved = true;
+      }
+      if (!moved) return;
+      const clamped = clampPos(el, origLeft + dx, origTop + dy);
+      el.style.left = clamped.left + "px";
+      el.style.top = clamped.top + "px";
+    }, { passive: true });
+
+    const finishDrag = (e) => {
+      if (!dragging) return;
+      dragging = false;
+      try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (moved) {
+        el.dataset.cncJustDragged = "1";
+        setTimeout(() => { delete el.dataset.cncJustDragged; }, 120);
+      }
+    };
+
+    el.addEventListener("pointerup", finishDrag, { passive: true });
+    el.addEventListener("pointercancel", finishDrag, { passive: true });
+
+    el.addEventListener("click", (e) => {
+      if (el.dataset.cncJustDragged === "1") {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        delete el.dataset.cncJustDragged;
+      }
+    }, true);
+  }
+
+  function bindAll() {
+    IDS.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) makeDraggable(el);
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", bindAll);
+  } else {
+    bindAll();
+  }
+
+  const obs = new MutationObserver(bindAll);
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+  setInterval(bindAll, 1500);
+})();
+</script>
+
 </body></html>
