@@ -5702,4 +5702,100 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function(){
+  if (window.__cncLevelUnitAndLogV1) return;
+  window.__cncLevelUnitAndLogV1 = true;
+
+  let unitMode = "deg"; // "deg" | "mmm"
+  const logEntries = [];
+
+  function degToMmm(deg) {
+    const rad = Number(deg || 0) * Math.PI / 180;
+    return 1000 * Math.tan(rad);
+  }
+
+  function formatAxis(deg) {
+    if (unitMode === "mmm") {
+      return degToMmm(deg).toFixed(2) + " mm/m";
+    }
+    return Number(deg || 0).toFixed(2) + "°";
+  }
+
+  window.cncGetFormattedReading = function() {
+    const r = window.cncLastLevelReading || { x: 0, y: 0 };
+    return {
+      xText: formatAxis(r.x),
+      yText: formatAxis(r.y),
+      unit: unitMode
+    };
+  };
+
+  window.cncToggleLevelUnit = function() {
+    unitMode = unitMode === "deg" ? "mmm" : "deg";
+    const btn = document.getElementById("cnc-unit-btn");
+    if (btn) btn.textContent = unitMode === "deg" ? "Единица: ° (към mm/m)" : "Единица: mm/m (към °)";
+    const r = window.cncLastLevelReading || { x: 0, y: 0 };
+    const xEl = document.getElementById("cnc-deg-x");
+    const yEl = document.getElementById("cnc-deg-y");
+    if (xEl) xEl.textContent = formatAxis(r.x);
+    if (yEl) yEl.textContent = formatAxis(r.y);
+  };
+
+  window.cncLogLevelPoint = function() {
+    const r = window.cncLastLevelReading || { x: 0, y: 0 };
+    const ts = new Date().toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const mach = ((document.getElementById("mach")?.value || "") + " " + (document.getElementById("mdl")?.value || "")).trim() || "Машина";
+    const entry = {
+      ts,
+      mach,
+      xDeg: Number(r.x || 0),
+      yDeg: Number(r.y || 0),
+      xDisp: formatAxis(r.x),
+      yDisp: formatAxis(r.y)
+    };
+    logEntries.unshift(entry);
+    window.cncLevelLog = logEntries.slice();
+    const list = document.getElementById("cnc-level-log-list");
+    if (list) {
+      list.innerHTML = logEntries.slice(0, 20).map(it =>
+        `<div style="padding:4px 6px;border-bottom:1px solid #1f2937;">[${it.ts}] ${it.mach}: X=${it.xDisp}, Y=${it.yDisp}</div>`
+      ).join("");
+    }
+    return entry;
+  };
+
+  const iv = setInterval(() => {
+    const modal = document.getElementById("cnc-level-modal");
+    const sendBtn = document.getElementById("cnc-send-watch-btn");
+    if (modal && sendBtn && !document.getElementById("cnc-unit-btn")) {
+      const unitBtn = document.createElement("button");
+      unitBtn.id = "cnc-unit-btn";
+      unitBtn.type = "button";
+      unitBtn.textContent = "Единица: ° (към mm/m)";
+      unitBtn.style.cssText = "margin-top:8px;width:100%;padding:7px 10px;border-radius:8px;border:1px solid #a855f7;background:#3b0764;color:#faf5ff;font-size:12px;font-weight:bold;";
+      unitBtn.addEventListener("click", () => window.cncToggleLevelUnit());
+
+      const logBtn = document.createElement("button");
+      logBtn.id = "cnc-log-point-btn";
+      logBtn.type = "button";
+      logBtn.textContent = "📝 Запиши точка в лога";
+      logBtn.style.cssText = "margin-top:6px;width:100%;padding:7px 10px;border-radius:8px;border:1px solid #eab308;background:#422006;color:#fefce8;font-size:12px;font-weight:bold;";
+      logBtn.addEventListener("click", () => window.cncLogLevelPoint());
+
+      const logBox = document.createElement("div");
+      logBox.id = "cnc-level-log-list";
+      logBox.style.cssText = "margin-top:8px;max-height:110px;overflow-y:auto;background:#030712;border:1px solid #1f2937;border-radius:8px;font-size:11px;color:#d1d5db;";
+
+      modal.insertBefore(unitBtn, sendBtn);
+      modal.insertBefore(logBtn, sendBtn);
+      modal.appendChild(logBox);
+      clearInterval(iv);
+    }
+  }, 200);
+  setTimeout(() => clearInterval(iv), 15000);
+})();
+</script>
+
 </body></html>
