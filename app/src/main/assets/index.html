@@ -77,7 +77,7 @@ video{width:100%;border-radius:6px;display:none;margin-top:8px}</style><script s
 const $=id=>document.getElementById(id);
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,section').forEach(e=>e.classList.remove('on'));b.classList.add('on');$(b.dataset.t).classList.add('on');redraw()});
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-function fit(cv){const r=devicePixelRatio||1;cv.width=cv.clientWidth*r;cv.height=cv.clientHeight*r;const x=cv.getContext('2d');x.setTransform(r,0,0,r,0,0);return[x,cv.clientWidth,cv.clientHeight]}
+function fit(cv){if(!cv)return[null,0,0];const w=Math.max(1,cv.clientWidth||300),h=Math.max(1,cv.clientHeight||150),r=devicePixelRatio||1;cv.width=Math.round(w*r);cv.height=Math.round(h*r);const x=cv.getContext('2d');if(!x)return[null,w,h];x.setTransform(r,0,0,r,0,0);return[x,w,h]}
 function readFile(inp,f){inp.onchange=()=>{const fl=inp.files[0];if(!fl)return;const rd=new FileReader();rd.onload=()=>f(rd.result);rd.readAsText(fl)}}
 
 /* G-code: G0/G1/G2/G3, G90/G91, I/J/K, R и Sinumerik CR= */
