@@ -254,3 +254,21 @@ console.log('Next suite check passed.');
   });
   console.log("Review hardened extensions checks passed.");
 })();
+
+// --- Review R2 Hardened Extensions Checks ---
+(function(){
+  const __fsR2 = require("node:fs");
+  const __pathR2 = require("node:path");
+  const __htmlR2 = __fsR2.readFileSync(__pathR2.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  const tokens = [
+    "isValidHost",
+    "setInputIfNotFocused",
+    "loadNormalizedDevState",
+    "MAX_OFFLINE_KB",
+    "cnc-review-hardened-ext"
+  ];
+  tokens.forEach((tok) => {
+    if (!__htmlR2.includes(tok)) throw new Error("Missing R2 token: " + tok);
+  });
+  console.log("Review R2 hardened extensions checks passed.");
+})();
