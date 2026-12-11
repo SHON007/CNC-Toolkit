@@ -866,7 +866,32 @@ function __cncDedupKb(list, entry, maxLen) {
   return [entry, ...clean].slice(0, maxLen || 100);
 }
 // Number.isFinite(rpm) / dedupedKb guard helper
-if (document.readyState === 'loading') {
+const CNC_MAT_PRESETS = {
+    alu_6061: { name: 'Alu 6061', vc: 280, fz: 0.12 },
+    steel_4140: { name: 'Steel 4140', vc: 140, fz: 0.08 },
+    inox_304: { name: 'Inox 304', vc: 110, fz: 0.06 },
+    brass_c360: { name: 'Brass C360', vc: 220, fz: 0.10 }
+  };
+  function mountMaterialPresets() {
+    const panel = document.getElementById('cnc-rpm-feed-guard-panel');
+    if (!panel || document.getElementById('cnc-mat-preset-select')) return;
+    const sel = document.createElement('select');
+    sel.id = 'cnc-mat-preset-select';
+    Object.entries(CNC_MAT_PRESETS).forEach(([k, v]) => {
+      const o = document.createElement('option'); o.value = k; o.textContent = v.name + ' (Vc ' + v.vc + ')'; sel.appendChild(o);
+    });
+    sel.addEventListener('change', () => {
+      const p = CNC_MAT_PRESETS[sel.value];
+      const vcEl = document.getElementById('cnc-calc-vc'), fzEl = document.getElementById('cnc-calc-fz');
+      if (p && vcEl && document.activeElement !== vcEl) vcEl.value = String(p.vc);
+      if (p && fzEl && document.activeElement !== fzEl) fzEl.value = String(p.fz);
+      if (typeof window.__cncRenderRf === 'function') window.__cncRenderRf();
+    });
+    panel.prepend(sel);
+  }
+  document.addEventListener('DOMContentLoaded', mountMaterialPresets);
+  if (document.readyState !== 'loading') mountMaterialPresets();
+  if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => setTimeout(mountMultiModelSim, 50));
 } else {
   setTimeout(mountMultiModelSim, 50);

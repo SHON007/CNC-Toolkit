@@ -306,3 +306,5 @@ console.log('Next suite check passed.');
   }
   console.log("Review R5 final invariants checks passed.");
 })();
+
+const __hMat = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hMat.includes("cnc-mat-preset-select")) throw new Error("Missing material presets"); console.log("Material presets check passed.");
