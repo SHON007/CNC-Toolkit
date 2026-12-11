@@ -579,7 +579,7 @@ window.cncBuildUsbDiagScript = function(machineHint) {
     'OUT="$DIR/cnc_diag_log.txt"',
     'JSON_OUT="$DIR/cnc_diag_report.json"',
     '{"echo === CNC TOOLKIT DIAGNOSTIC LOG ==="; date -Iseconds; echo "MachineHint: ' + mach.replace('"', '') + '"; uname -a; find "$DIR" -maxdepth 3 -type f \( -name "*.nc" -o -name "*.mpf" -o -name "*.spf" -o -name "*.log" -o -name "*.txt" \) ! -name "cnc_diag_log.txt" -exec head -n 50 {} + 2>/dev/null || true;} > "$OUT"',
-    'printf '{"source":"cnc-usb-diag","machine":%s,"logFile":"cnc_diag_log.txt"}\n' ' + JSON.stringify(mach) + ' > "$JSON_OUT"',
+  "printf '{\"source\":\"cnc-usb-diag\",\"machine\":%s,\"logFile\":\"cnc_diag_log.txt\"}\\n' " + JSON.stringify(mach) + " > \"$JSON_OUT\"",
     'echo "Готово: $OUT"'
   ].join('\n');
 
@@ -626,10 +626,9 @@ window.cncIngestUsbDiagLog = async function(rawContent) {
     'Анализирай следния CNC диагностичен лог от USB флашка:',
     'Открити кодове: ' + (codes.slice(0, 25).join(', ') || 'няма'),
     parsedObj ? ('JSON метаданни: ' + JSON.stringify(parsedObj).slice(0, 400)) : '',
-    'Фрагмент от лога:
-' + txt.slice(0, 2500)
-  ].filter(Boolean).join('
-');
+  "\u0424\u0440\u0430\u0433\u043c\u0435\u043d\u0442 \u043e\u0442 \u043b\u043e\u0433\u0430:\n",
+  "  " + txt.slice(0, 2500),
+  ].filter(Boolean).join('\n');
 
   let onlineOrOfflineResult = '';
   if (typeof window.askAI === 'function') {
@@ -654,8 +653,7 @@ window.cncIngestUsbDiagLog = async function(rawContent) {
     onlineOrOfflineResult
   ].filter(Boolean);
 
-  return lines.join('
-');
+  return lines.join('\n');
 };
 
 (function bindUsbFlashDiagnosticControls() {
