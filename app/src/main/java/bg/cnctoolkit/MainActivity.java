@@ -158,7 +158,7 @@ public class MainActivity extends Activity {
             if (resultCode == RESULT_OK && data != null && data.getClipData() != null) {
                 uris = new Uri[data.getClipData().getItemCount()];
                 for (int i = 0; i < data.getClipData().getItemCount(); i++) {
-                    uris[i] = data.getClipData().getUri(i);
+                    uris[i] = (data.getClipData().getItemAt(i) != null ? data.getClipData().getItemAt(i).getUri() : null);
                 }
             }
             fileCallback.onReceiveValue(uris);
