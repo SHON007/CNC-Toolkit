@@ -244,3 +244,166 @@ window.cncOfflineFallback = function(promptText, reason) {
   }
   return (base + '\n[Самообучение: новият случай е записан в локалната база за бъдещи проверки.]').trim();
 };
+
+
+window.cncNormalizeCode = function(raw) {
+  return String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+};
+
+window.cncExtractCodes = function(text) {
+  const matches = String(text || '').toUpperCase().match(/\b[A-Z]{0,4}[-_]?\d{2,6}[A-Z]?\b/g) || [];
+  return [...new Set(matches.map(m => m.trim()).filter(Boolean))];
+};
+
+window.cncExportLearnedCases = function(triggerDownload = true) {
+  const cases = typeof window.cncGetLearnedCases === 'function' ? window.cncGetLearnedCases() : [];
+  const payload = JSON.stringify({
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    count: cases.length,
+    cases
+  }, null, 2);
+
+  if (triggerDownload && typeof document !== 'undefined' && typeof Blob !== 'undefined' && typeof URL !== 'undefined') {
+    try {
+      const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'cnc_learned_cases.json';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    } catch (e) {}
+  }
+  return payload;
+};
+
+window.cncSelfLearningAnalyze = function(promptText) {
+  const txt = String(promptText || '').trim();
+  const lower = txt.toLowerCase();
+  const qTokens = lower.match(/[a-zа-я0-9_-]{3,}/gi) || [];
+  const qCodes = window.cncExtractCodes(txt);
+  const qNormCodes = new Set(qCodes.map(window.cncNormalizeCode).filter(Boolean));
+  const learned = typeof window.cncGetLearnedCases === 'function' ? window.cncGetLearnedCases() : [];
+
+  let best = null;
+  let bestScore = 0;
+  for (const item of learned) {
+    let score = 0;
+    const itemCodes = Array.isArray(item.codes) && item.codes.length
+      ? item.codes
+      : window.cncExtractCodes((item.query || '') + ' ' + (item.fix || ''));
+    const itemNormCodes = new Set(itemCodes.map(window.cncNormalizeCode).filter(Boolean));
+
+    for (const c of itemCodes) {
+      if (qCodes.includes(c)) score += 25;
+      else if (qNormCodes.has(window.cncNormalizeCode(c))) score += 20;
+    }
+
+    for (const tk of (item.tokens || [])) {
+      if (qTokens.includes(tk)) score += 2;
+    }
+
+    score += Math.min(6, (item.count || 1) - 1);
+    if (score > bestScore) {
+      bestScore = score;
+      best = item;
+    }
+  }
+
+  if (best && bestScore >= 4) {
+    best.count = (best.count || 1) + 1;
+    best.updatedAt = new Date().toISOString();
+    try {
+      localStorage.setItem(window.CNC_LEARNED_STORAGE_KEY || 'cnc_offline_learned_db_v1', JSON.stringify(learned.slice(0, 200)));
+    } catch (e) {}
+    return {
+      learnedMatch: true,
+      score: bestScore,
+      title: 'Самообучен офлайн модел (резултат: ' + bestScore + ', повторения: ' + best.count + ')',
+      cause: best.cause,
+      fix: best.fix
+    };
+  }
+
+  if (txt.length >= 4 && typeof window.cncLearnCase === 'function') {
+    window.cncLearnCase(
+      txt,
+      'Нов офлайн случай — записан в локалната памет за самообучение.',
+      'Провери активните аларми, нулите (G54-G59), оборотите/подаванията и запиши потвърденото решение.'
+    );
+  }
+  return null;
+};
+
+(function bindSaveAndExportLearningControls() {
+  if (typeof document === 'undefined') return;
+
+  function collectAndSaveSolution(sourceEl) {
+    const byId = (id) => {
+      const el = document.getElementById(id);
+      return el && typeof el.value === 'string' ? el.value.trim() : (el && el.textContent ? el.textContent.trim() : '');
+    };
+    const aaddVal = byId('aadd');
+    if (aaddVal && aaddVal.includes(';')) {
+      const parts = aaddVal.split(';').map(s => s.trim());
+      const q = [parts[0], parts[1]].filter(Boolean).join(' — ');
+      const fix = parts.slice(2).join('; ') || parts[1] || 'Запазено решение.';
+      if (typeof window.cncLearnCase === 'function') {
+        window.cncLearnCase(q, 'Ръчно добавен случай от потребителя.', fix);
+      }
+      const ao = document.getElementById('ao');
+      if (ao) ao.textContent = 'Решението е запазено в самообучаващата се офлайн база.';
+      return;
+    }
+
+    const queryText = byId('q2') || byId('an') || (sourceEl && sourceEl.dataset && sourceEl.dataset.query) || 'Ръчно запазен случай';
+    const fixText = byId('ao2') || byId('aa') || 'Потвърдено решение от потребителя.';
+    if (typeof window.cncLearnCase === 'function') {
+      window.cncLearnCase(queryText, 'Запазено решение от потребителя.', fixText);
+    }
+    const targetBox = document.getElementById('ao2') || document.getElementById('aa') || document.getElementById('ao');
+    if (targetBox) {
+      targetBox.textContent = (targetBox.textContent ? targetBox.textContent + '\n' : '') +
+        '[Запазено в локалната самообучаваща се база]';
+    }
+  }
+
+  function wireControls() {
+    ['asave', 'cnc-offline-ai-save-btn'].forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn && !btn.dataset.cncSaveWired) {
+        btn.dataset.cncSaveWired = '1';
+        btn.addEventListener('click', () => collectAndSaveSolution(btn));
+      }
+    });
+
+    if (!document.getElementById('cnc-export-learned-btn')) {
+      const anchor = document.getElementById('cnc-offline-ai-save-btn') || document.getElementById('asave');
+      if (anchor && anchor.parentElement) {
+        const expBtn = document.createElement('button');
+        expBtn.id = 'cnc-export-learned-btn';
+        expBtn.type = 'button';
+        expBtn.textContent = 'Експорт на научените случаи (JSON)';
+        expBtn.style.cssText = 'margin-top:8px;padding:6px 12px;border-radius:6px;border:1px solid rgba(56,189,248,0.5);background:#1e293b;color:#e0f2fe;font-weight:600;cursor:pointer;';
+        expBtn.onclick = () => {
+          const jsonStr = window.cncExportLearnedCases(true);
+          const box = document.getElementById('ao2') || document.getElementById('aa') || document.getElementById('ao');
+          if (box) {
+            box.textContent = 'Експортирани случаи: ' + (window.cncGetLearnedCases ? window.cncGetLearnedCases().length : 0) +
+              '\n' + jsonStr.slice(0, 600);
+          }
+        };
+        anchor.insertAdjacentElement('afterend', expBtn);
+      }
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', wireControls);
+  } else {
+    wireControls();
+  }
+})();
