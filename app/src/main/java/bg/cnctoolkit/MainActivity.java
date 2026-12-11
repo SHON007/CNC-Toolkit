@@ -3,6 +3,10 @@ package bg.cnctoolkit;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Paint;
+import android.graphics.Color;
+import android.graphics.Canvas;
+import android.graphics.Bitmap;
 import android.app.NotificationManager;
 import android.app.NotificationChannel;
 import android.content.pm.PackageManager;
@@ -188,22 +192,66 @@ public class MainActivity extends Activity {
                         ch.setDescription("Известия от CNC Toolkit към часовника");
                         nm.createNotificationChannel(ch);
                     }
+                    String safeBody = body != null ? body : "";
+                    float xDeg = 0f, yDeg = 0f;
+                    try {
+                        java.util.regex.Matcher mx = java.util.regex.Pattern.compile("X:\s*([-+]?\d+(?:\.\d+)?)").matcher(safeBody);
+                        java.util.regex.Matcher my = java.util.regex.Pattern.compile("Y:\s*([-+]?\d+(?:\.\d+)?)").matcher(safeBody);
+                        if (mx.find()) xDeg = Float.parseFloat(mx.group(1));
+                        if (my.find()) yDeg = Float.parseFloat(my.group(1));
+                    } catch (Exception ignored) {}
+
+                    int size = 360;
+                    Bitmap bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+                    Canvas cv = new Canvas(bmp);
+                    cv.drawColor(Color.parseColor("#111827"));
+
+                    Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    ring.setStyle(Paint.Style.STROKE);
+                    ring.setStrokeWidth(6f);
+                    ring.setColor(Color.parseColor("#38BDF8"));
+
+                    float cx = size / 2f;
+                    float cy = size / 2f;
+                    float radius = size * 0.38f;
+                    cv.drawCircle(cx, cy, radius, ring);
+
+                    Paint axis = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    axis.setStrokeWidth(3f);
+                    axis.setColor(Color.parseColor("#64748B"));
+                    cv.drawLine(cx - radius, cy, cx + radius, cy, axis);
+                    cv.drawLine(cx, cy - radius, cx, cy + radius, axis);
+
+                    float normX = Math.max(-1f, Math.min(1f, xDeg / 45f));
+                    float normY = Math.max(-1f, Math.min(1f, yDeg / 45f));
+                    float dotX = cx + normX * (radius - 18f);
+                    float dotY = cy - normY * (radius - 18f);
+
+                    Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    dot.setStyle(Paint.Style.FILL);
+                    dot.setColor(Color.parseColor("#22C55E"));
+                    cv.drawCircle(dotX, dotY, 18f, dot);
+
                     android.app.Notification.Builder builder = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
                             ? new android.app.Notification.Builder(MainActivity.this, channelId)
                             : new android.app.Notification.Builder(MainActivity.this);
                     builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+                           .setLargeIcon(bmp)
                            .setContentTitle(title != null ? title : "CNC Нивелир")
-                           .setContentText(body != null ? body : "")
+                           .setContentText(safeBody)
                            .setAutoCancel(true);
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
                         builder.setShowWhen(true);
                     }
+                    builder.setStyle(new android.app.Notification.BigPictureStyle()
+                            .bigPicture(bmp)
+                            .setSummaryText(safeBody));
                     nm.notify((int) (System.currentTimeMillis() % 100000), builder.build());
                 } catch (Exception ignored) {}
             });
         }
 
-@JavascriptInterface
+        @JavascriptInterface
         public void openAppSettings() {
             runOnUiThread(() -> {
                 try {
