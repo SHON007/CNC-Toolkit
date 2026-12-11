@@ -24,4 +24,5 @@
             <data android:scheme="https" android:host="generativelanguage.googleapis.com" />
             <data android:scheme="cnctoolkit" />
         </intent-filter>
-    </activity></application></manifest>
+    </activity></application>    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+</manifest>

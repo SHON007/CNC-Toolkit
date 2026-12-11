@@ -2,6 +2,9 @@ package bg.cnctoolkit;
 
 import android.Manifest;
 import android.app.Activity;
+import android.content.Context;
+import android.app.NotificationManager;
+import android.app.NotificationChannel;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.content.Intent;
@@ -112,6 +115,7 @@ public class MainActivity extends Activity {
         });
 
         webView.addJavascriptInterface(new NativeBridge(), "Native");
+        webView.addJavascriptInterface(new NativeBridge(), "Android");
         webView.loadUrl("file:///android_asset/index.html");
         setContentView(webView);
     }
@@ -168,7 +172,38 @@ public class MainActivity extends Activity {
             return false;
         }
 
-        @JavascriptInterface
+                @JavascriptInterface
+        public void showNotification(final String title, final String body) {
+            runOnUiThread(() -> {
+                try {
+                    NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm == null) return;
+                    String channelId = "cnc_watch_level";
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        NotificationChannel ch = new NotificationChannel(
+                                channelId,
+                                "CNC Нивелир",
+                                NotificationManager.IMPORTANCE_HIGH
+                        );
+                        ch.setDescription("Известия от CNC Toolkit към часовника");
+                        nm.createNotificationChannel(ch);
+                    }
+                    android.app.Notification.Builder builder = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                            ? new android.app.Notification.Builder(this, channelId)
+                            : new android.app.Notification.Builder(this);
+                    builder.setSmallIcon(android.R.drawable.ic_dialog_info)
+                           .setContentTitle(title != null ? title : "CNC Нивелир")
+                           .setContentText(body != null ? body : "")
+                           .setAutoCancel(true);
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.JELLY_BEAN_MR1) {
+                        builder.setShowWhen(true);
+                    }
+                    nm.notify((int) (System.currentTimeMillis() % 100000), builder.build());
+                } catch (Exception ignored) {}
+            });
+        }
+
+@JavascriptInterface
         public void openAppSettings() {
             runOnUiThread(() -> {
                 try {
