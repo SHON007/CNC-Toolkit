@@ -510,5 +510,103 @@
         "nc": "G90 G54 T05 M06\nS8600 M03 M08 F2200\nG01 X50.0 Y-12.0 Z-4.0"
       }
     }
+  ],
+  "sinumerik_github_topics": [
+    {
+      "repo": "deathaxe/sublime-s840d",
+      "url": "https://github.com/deathaxe/sublime-s840d",
+      "topic": "sinumerik",
+      "summary": "SINUMERIK 840D/ONE language support and syntax"
+    },
+    {
+      "repo": "Traeger-GmbH/sinumeriknet-samples",
+      "url": "https://github.com/Traeger-GmbH/sinumeriknet-samples",
+      "topic": "sinumerik",
+      "summary": "C# and VB.NET samples for SINUMERIK .NET SDK (840D, sl, pl)"
+    },
+    {
+      "repo": "eliasrhoden/Trace-Tools",
+      "url": "https://github.com/eliasrhoden/Trace-Tools",
+      "topic": "sinumerik",
+      "summary": "Python library for Sinumerik trace/measurement files"
+    },
+    {
+      "repo": "stevecad/steve-cnc-connector",
+      "url": "https://github.com/stevecad/steve-cnc-connector",
+      "topic": "sinumerik",
+      "summary": "SINUMERIK 808D status, alerts over S7, programs and keys"
+    },
+    {
+      "repo": "alxcor/virtualmcp",
+      "url": "https://github.com/alxcor/virtualmcp",
+      "topic": "sinumerik",
+      "summary": "Virtual MCP simulator (MCP483 / MCP310) for Sinumerik 840D"
+    },
+    {
+      "repo": "andreaskueffel/Ctrl2MqttBridge",
+      "url": "https://github.com/andreaskueffel/Ctrl2MqttBridge",
+      "topic": "sinumerik",
+      "summary": "MQTT / OPC / OPC UA bridge for Sinumerik and Siemens"
+    },
+    {
+      "repo": "CNC-Master-xyz/NCView",
+      "url": "https://github.com/CNC-Master-xyz/NCView",
+      "topic": "sinumerik",
+      "summary": "G-Code viewer including Sinumerik"
+    },
+    {
+      "repo": "Laaouatni/gcode.js",
+      "url": "https://github.com/Laaouatni/gcode.js",
+      "topic": "sinumerik",
+      "summary": "G-code editor, visualizer and generator including Sinumerik"
+    },
+    {
+      "repo": "alxcor/monitor5",
+      "url": "https://github.com/alxcor/monitor5",
+      "topic": "sinumerik",
+      "summary": "Sinumerik and Sinamics monitor, Step7 scope"
+    },
+    {
+      "repo": "farfarspelar/SubGlyph-2026",
+      "url": "https://github.com/farfarspelar/SubGlyph-2026",
+      "topic": "sinumerik",
+      "summary": "Graphical NC generator for engraving/marking with Sinumerik support"
+    },
+    {
+      "repo": "alxcor/cam840",
+      "url": "https://github.com/alxcor/cam840",
+      "topic": "sinumerik",
+      "summary": "Create MyHMI /3GL samples for variables and alarms on SINUMERIK"
+    },
+    {
+      "repo": "AleksiDu/PP_ATC_APP",
+      "url": "https://github.com/AleksiDu/PP_ATC_APP",
+      "topic": "sinumerik",
+      "summary": "Sinumerik measuring G-code with cycles from CATIA aptsource"
+    },
+    {
+      "repo": "CNC-Master-xyz/gEdit",
+      "url": "https://github.com/CNC-Master-xyz/gEdit",
+      "topic": "sinumerik",
+      "summary": "NC-Code editor with Sinumerik support"
+    },
+    {
+      "repo": "chad416/cnc-part-family-generator",
+      "url": "https://github.com/chad416/cnc-part-family-generator",
+      "topic": "sinumerik",
+      "summary": "Python CNC simulation and G-code generator for Sinumerik"
+    },
+    {
+      "repo": "chad416/turning-workholding-verification",
+      "url": "https://github.com/chad416/turning-workholding-verification",
+      "topic": "sinumerik",
+      "summary": "Turning workholding verification and G-code for Sinumerik"
+    },
+    {
+      "repo": "spoonhasi/deemesh",
+      "url": "https://github.com/spoonhasi/deemesh",
+      "topic": "sinumerik",
+      "summary": "Unified CNC SDK and HTTP server supporting SIEMENS SINUMERIK"
+    }
   ]
 }
