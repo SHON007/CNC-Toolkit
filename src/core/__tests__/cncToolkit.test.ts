@@ -308,3 +308,5 @@ console.log('Next suite check passed.');
 })();
 
 const __hMat = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hMat.includes("cnc-mat-preset-select")) throw new Error("Missing material presets"); console.log("Material presets check passed.");
+
+const __hTool = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hTool.includes("cnc-tool-preset-select")) throw new Error("Missing tool presets"); console.log("Tool presets & catalog check passed.");

@@ -891,6 +891,30 @@ const CNC_MAT_PRESETS = {
   }
   document.addEventListener('DOMContentLoaded', mountMaterialPresets);
   if (document.readyState !== 'loading') mountMaterialPresets();
+  const CNC_TOOL_PRESETS = {
+    em_10_4z: { name: 'Endmill Ø10 4Z', dia: 10, teeth: 4 },
+    em_6_3z: { name: 'Endmill Ø6 3Z', dia: 6, teeth: 3 },
+    drill_8: { name: 'Drill Ø8 2Z', dia: 8, teeth: 2 }
+  };
+  function mountToolPresets() {
+    const panel = document.getElementById('cnc-rpm-feed-guard-panel');
+    if (!panel || document.getElementById('cnc-tool-preset-select')) return;
+    const sel = document.createElement('select');
+    sel.id = 'cnc-tool-preset-select';
+    Object.entries(CNC_TOOL_PRESETS).forEach(([k, v]) => {
+      const o = document.createElement('option'); o.value = k; o.textContent = v.name; sel.appendChild(o);
+    });
+    sel.addEventListener('change', () => {
+      const t = CNC_TOOL_PRESETS[sel.value];
+      const dEl = document.getElementById('cnc-calc-dia'), zEl = document.getElementById('cnc-calc-teeth');
+      if (t && dEl && document.activeElement !== dEl) dEl.value = String(t.dia);
+      if (t && zEl && document.activeElement !== zEl) zEl.value = String(t.teeth);
+      if (typeof window.__cncRenderRf === 'function') window.__cncRenderRf();
+    });
+    panel.prepend(sel);
+  }
+  document.addEventListener('DOMContentLoaded', mountToolPresets);
+  if (document.readyState !== 'loading') mountToolPresets();
   if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => setTimeout(mountMultiModelSim, 50));
 } else {
