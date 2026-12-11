@@ -5474,7 +5474,7 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
   if (window.__cncLevel2DV1) return;
   window.__cncLevel2DV1 = true;
 
-  let degX = 0, degY = 0, listening = false;
+  let degX = 0, degY = 0, headingDeg = 0, hasHeading = false, listening = false;
 
   function ensureUi() {
     if (!document.getElementById("cnc-level-fab")) {
@@ -5511,6 +5511,7 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
               <div style="font-size:11px;color:#9ca3af;">Ос Y</div>
               <div id="cnc-deg-y" style="font-size:18px;font-weight:bold;color:#38bdf8;">0.00°</div>
             </div>
+              <div style=\"background:#030712;border:1px solid #1f2937;border-radius:8px;padding:8px;\"><div style=\"font-size:11px;color:#9ca3af;\">Посока (Горе)</div><div id=\"cnc-compass-dir\" style=\"font-size:16px;font-weight:bold;color:#22c55e;\">--</div></div>
           </div>
         </div>
       `;
@@ -5521,26 +5522,49 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
     }
   }
 
-  function renderLevel() {
-    ensureUi();
-    const xEl = document.getElementById("cnc-deg-x");
-    const yEl = document.getElementById("cnc-deg-y");
-    const dot = document.getElementById("cnc-bubble-dot");
-    if (xEl) xEl.textContent = degX.toFixed(2) + "°";
-    if (yEl) yEl.textContent = degY.toFixed(2) + "°";
-    if (dot) {
-      const clampedX = Math.max(-42, Math.min(42, degX * 1.4));
-      const clampedY = Math.max(-42, Math.min(42, degY * 1.4));
-      dot.style.transform = `translate(${clampedX}px, ${clampedY}px)`;
+  function bearingToCard(deg) {
+      const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+      const idx = Math.round((((deg % 360) + 360) % 360) / 45) % 8;
+      return dirs[idx];
     }
-    window.cncLastLevelReading = { x: Number(degX.toFixed(3)), y: Number(degY.toFixed(3)), ts: Date.now() };
-  }
 
-  function onOrient(e) {
-    if (typeof e.gamma === "number") degX = e.gamma;
-    if (typeof e.beta === "number") degY = e.beta;
-    renderLevel();
-  }
+    function renderLevel() {
+      ensureUi();
+      const xEl = document.getElementById("cnc-deg-x");
+      const yEl = document.getElementById("cnc-deg-y");
+      const dirEl = document.getElementById("cnc-compass-dir");
+      const dot = document.getElementById("cnc-bubble-dot");
+      if (xEl) xEl.textContent = degX.toFixed(2) + "°";
+      if (yEl) yEl.textContent = degY.toFixed(2) + "°";
+      const normH = ((headingDeg % 360) + 360) % 360;
+      if (dirEl) {
+        dirEl.textContent = hasHeading ? `${Math.round(normH)}° ${bearingToCard(normH)}` : "Няма данни";
+      }
+      if (dot) {
+        const clampedX = Math.max(-42, Math.min(42, degX * 1.4));
+        const clampedY = Math.max(-42, Math.min(42, degY * 1.4));
+        dot.style.transform = `translate(${clampedX}px, ${clampedY}px)`;
+      }
+      window.cncLastLevelReading = {
+        x: Number(degX.toFixed(3)),
+        y: Number(degY.toFixed(3)),
+        heading: hasHeading ? Number(normH.toFixed(1)) : null,
+        ts: Date.now()
+      };
+    }
+
+    function onOrient(e) {
+      if (typeof e.gamma === "number") degX = e.gamma;
+      if (typeof e.beta === "number") degY = e.beta;
+      if (typeof e.webkitCompassHeading === "number" && !isNaN(e.webkitCompassHeading)) {
+        headingDeg = e.webkitCompassHeading;
+        hasHeading = true;
+      } else if (typeof e.alpha === "number" && !isNaN(e.alpha)) {
+        headingDeg = (360 - e.alpha) % 360;
+        hasHeading = true;
+      }
+      renderLevel();
+    }
 
   window.cncStartLevel2D = function() {
     if (listening) return;
