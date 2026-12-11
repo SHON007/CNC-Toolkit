@@ -988,6 +988,40 @@ const CNC_MAT_PRESETS = {
   }
   document.addEventListener('DOMContentLoaded', mountLatheGmGuard);
   if (document.readyState !== 'loading') mountLatheGmGuard();
+  function mountSetupSheetExport() {
+    const panel = document.getElementById('cnc-rpm-feed-guard-panel');
+    if (!panel || document.getElementById('cnc-export-setup-sheet-btn')) return;
+    const btn = document.createElement('button');
+    btn.id = 'cnc-export-setup-sheet-btn';
+    btn.type = 'button';
+    btn.textContent = 'Export Setup Sheet (JSON)';
+    btn.addEventListener('click', () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        material: document.getElementById('cnc-mat-preset-select')?.value || '',
+        tool: document.getElementById('cnc-tool-preset-select')?.value || '',
+        vc: Number(document.getElementById('cnc-calc-vc')?.value) || 0,
+        dia: Number(document.getElementById('cnc-calc-dia')?.value) || 0,
+        teeth: Number(document.getElementById('cnc-calc-teeth')?.value) || 0,
+        fz: Number(document.getElementById('cnc-calc-fz')?.value) || 0,
+        threadPitch: Number(document.getElementById('cnc-thread-pitch-inp')?.value) || 0,
+        cutLen: Number(document.getElementById('cnc-cut-len-inp')?.value) || 0,
+        apDepth: Number(document.getElementById('cnc-ap-depth-inp')?.value) || 0,
+        totalDepth: Number(document.getElementById('cnc-tot-depth-inp')?.value) || 0,
+        threadAndCut: document.getElementById('cnc-thread-cycle-out')?.textContent || '',
+        passesSummary: document.getElementById('cnc-ext-passes-out')?.textContent || '',
+        latheAndGuard: document.getElementById('cnc-lathe-gm-out')?.textContent || ''
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'cnc-setup-sheet.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+    panel.appendChild(btn);
+  }
+  document.addEventListener('DOMContentLoaded', mountSetupSheetExport);
+  if (document.readyState !== 'loading') mountSetupSheetExport();
   if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => setTimeout(mountMultiModelSim, 50));
 } else {

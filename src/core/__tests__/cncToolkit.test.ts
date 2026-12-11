@@ -318,3 +318,5 @@ const __hRec = require("node:fs").readFileSync(require("node:path").resolve(proc
 const __hAll = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hAll.includes("cnc-ap-depth-inp") || !__hAll.includes("ti_6al4v") || !__hAll.includes("face_50_5z")) throw new Error("Missing full CNC extensions"); console.log("Full CNC extensions check passed.");
 
 const __hLgm = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hLgm.includes("cnc-lathe-gm-guard-box") || !__hLgm.includes("CNC_GM_ALARMS")) throw new Error("Missing Lathe/GM/Guard helper"); console.log("Lathe, G/M & Guard helper check passed.");
+
+const __hSs = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hSs.includes("cnc-export-setup-sheet-btn") || !__hSs.includes("cnc-setup-sheet.json")) throw new Error("Missing Setup Sheet export"); console.log("Setup Sheet JSON export check passed.");
