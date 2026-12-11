@@ -131,11 +131,11 @@ export function buildDiagnosticChecklist(
     ];
   }
 
-  return alarmHits.map((alarm, idx) => ({
+  return alarmHits.map((alarm) => ({
     domain,
     domainLabelBg: meta.labelBg,
     alarm,
-    matchesCount: idx === 0 ? alarmHits.length : 1,
+    matchesCount: alarmHits.length,
     likelyCauses: [
       `Свързано с код ${alarm.code}: ${alarm.description}`,
       ...meta.likelyCauses,

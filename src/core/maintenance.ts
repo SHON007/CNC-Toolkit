@@ -23,6 +23,12 @@ export function evaluateMaintenance(
   if (!Number.isFinite(task.intervalHours) || task.intervalHours <= 0) {
     throw new Error("Интервалът за поддръжка трябва да е положително число (> 0).");
   }
+  if (!Number.isFinite(task.lastRunHours) || task.lastRunHours < 0) {
+    throw new Error("Последните моточасове трябва да са число >= 0.");
+  }
+  if (!Number.isFinite(currentMachineHours) || currentMachineHours < 0) {
+    throw new Error("Текущите моточасове трябва да са число >= 0.");
+  }
   const nextDueHours = Number((task.lastRunHours + task.intervalHours).toFixed(1));
   const hoursRemaining = Number((nextDueHours - currentMachineHours).toFixed(1));
   const isDue = hoursRemaining <= 0;
@@ -46,6 +52,9 @@ export function completeMaintenanceTask(
   completedAtHours: number,
   completedDateIso: string = new Date().toISOString().slice(0, 10)
 ): MaintenanceTask {
+  if (!Number.isFinite(completedAtHours) || completedAtHours < 0) {
+    throw new Error("Моточасовете при завършване трябва да са число >= 0.");
+  }
   return {
     ...task,
     lastRunHours: Number(completedAtHours.toFixed(1)),

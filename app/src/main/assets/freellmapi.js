@@ -4,7 +4,7 @@ var orig=window.fetch.bind(window);
 function cfg(){return{
  provider:localStorage.getItem('cnc_provider')||'combo',
  base:(localStorage.getItem('cnc_fllm_base')||'http://127.0.0.1:31415/v1').replace(/\/$/,''),
- key:localStorage.getItem('cnc_fllm_key')||'freellmapl-cb63b5fe6ca2ddb030897bda35f89ccde1eac27e9c9ad1fb',
+ key:localStorage.getItem('cnc_fllm_key')||'',
  mode:localStorage.getItem('cnc_fllm_mode')||'auto'
 };}
 async function geminiModel(k){

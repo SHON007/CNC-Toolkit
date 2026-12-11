@@ -6,7 +6,8 @@ export interface GcodeAudit {
 }
 
 export function auditGcode(gcode: string): GcodeAudit {
-  const lines = gcode
+  const safeGcode = typeof gcode === "string" ? gcode : "";
+  const lines = safeGcode
     .split(/\r?\n/)
     .map((l) => l.trim())
     .filter(Boolean);

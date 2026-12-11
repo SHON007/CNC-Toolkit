@@ -1,5 +1,10 @@
+// Release signing: create keystore.properties (storeFile/storePassword/keyAlias/keyPassword) or set CNC_KEYSTORE_PASSWORD/CNC_KEY_PASSWORD env vars. Debug builds use the default debug keystore.
 plugins{id 'com.android.application'}
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) { keystorePropsFile.withInputStream { keystoreProps.load(it) } }
 android{namespace 'bg.cnctoolkit';compileSdk 34
 defaultConfig{applicationId "bg.cnctoolkit";minSdk 26;targetSdk 34;versionCode 1;versionName "1.0"}
-signingConfigs{debug{storeFile file('cnc.keystore');storePassword 'cnctoolkit';keyAlias 'cnc';keyPassword 'cnctoolkit'}}
+signingConfigs{release{storeFile file(keystoreProps.getProperty('storeFile', 'cnc.keystore'));storePassword keystoreProps.getProperty('storePassword', System.getenv('CNC_KEYSTORE_PASSWORD') ?: '');keyAlias keystoreProps.getProperty('keyAlias', 'cnc');keyPassword keystoreProps.getProperty('keyPassword', System.getenv('CNC_KEY_PASSWORD') ?: '')}}
+buildTypes{release{minifyEnabled false}}
 compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}

@@ -44,14 +44,17 @@ export function summarizeRepairs(records: ComponentRepairRecord[]): {
   replacedCount: number;
   totalEstimatedCost: number;
 } {
-  const activeIssues = records.filter(
-    (r) => r.status === "inspection" || r.status === "in-repair"
-  ).length;
-  const operationalCount = records.filter((r) => r.status === "operational").length;
-  const replacedCount = records.filter((r) => r.status === "replaced").length;
-  const totalEstimatedCost = Number(
-    records.reduce((acc, r) => acc + (Number.isFinite(r.estimatedCost) ? Number(r.estimatedCost) : 0), 0).toFixed(2)
-  );
+  let activeIssues = 0;
+  let operationalCount = 0;
+  let replacedCount = 0;
+  let costAcc = 0;
+  for (const r of records) {
+    if (r.status === "inspection" || r.status === "in-repair") activeIssues++;
+    else if (r.status === "operational") operationalCount++;
+    else if (r.status === "replaced") replacedCount++;
+    costAcc += Number.isFinite(r.estimatedCost) ? Number(r.estimatedCost) : 0;
+  }
+  const totalEstimatedCost = Number(costAcc.toFixed(2));
   return {
     total: records.length,
     activeIssues,

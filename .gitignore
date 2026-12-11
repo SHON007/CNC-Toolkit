@@ -1,3 +1,10 @@
 app/build/
 .gradle/
 build/
+node_modules/
+*.keystore
+keystore.properties
+local.properties
+lapwing
+lapwing-desktop-linux-x64.deb
+.claude/

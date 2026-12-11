@@ -26,25 +26,31 @@ export function createToolkitSnapshot(
 }
 
 export function parseToolkitSnapshot(rawJson: string): ToolkitSnapshot {
-  const parsed = JSON.parse(rawJson) as Partial<ToolkitSnapshot>;
-  if (!parsed || typeof parsed !== "object") {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
     throw new Error("Невалиден JSON файл за бекъп.");
   }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("Невалиден JSON файл за бекъп.");
+  }
+  const parsedSnapshot = parsed as Partial<ToolkitSnapshot>;
   return {
-    version: typeof parsed.version === "number" ? parsed.version : 1,
+    version: typeof parsedSnapshot.version === "number" ? parsedSnapshot.version : 1,
     exportedAt:
-      typeof parsed.exportedAt === "string"
-        ? parsed.exportedAt
+      typeof parsedSnapshot.exportedAt === "string"
+        ? parsedSnapshot.exportedAt
         : new Date().toISOString(),
-    machineKind: (parsed.machineKind as MachineKind) || "mill",
-    machineHours: typeof parsed.machineHours === "number" ? parsed.machineHours : 0,
+    machineKind: (parsedSnapshot.machineKind as MachineKind) || "mill",
+    machineHours: typeof parsedSnapshot.machineHours === "number" ? parsedSnapshot.machineHours : 0,
     controlFamily:
-      typeof parsed.controlFamily === "string"
-        ? parsed.controlFamily
+      typeof parsedSnapshot.controlFamily === "string"
+        ? parsedSnapshot.controlFamily
         : "Heidenhain TNC / iTNC / PILOT",
-    gcodeText: typeof parsed.gcodeText === "string" ? parsed.gcodeText : "",
-    machines: Array.isArray(parsed.machines) ? parsed.machines : [],
-    tasks: Array.isArray(parsed.tasks) ? parsed.tasks : [],
-    repairs: Array.isArray(parsed.repairs) ? parsed.repairs : [],
+    gcodeText: typeof parsedSnapshot.gcodeText === "string" ? parsedSnapshot.gcodeText : "",
+    machines: Array.isArray(parsedSnapshot.machines) ? parsedSnapshot.machines : [],
+    tasks: Array.isArray(parsedSnapshot.tasks) ? parsedSnapshot.tasks : [],
+    repairs: Array.isArray(parsedSnapshot.repairs) ? parsedSnapshot.repairs : [],
   };
 }

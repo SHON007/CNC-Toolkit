@@ -1,20 +1,177 @@
 package bg.cnctoolkit;
-import android.app.Activity;import android.content.Intent;import android.net.Uri;import android.os.Bundle;import android.webkit.*;
-public class MainActivity extends Activity{
- WebView w;ValueCallback<Uri[]> cb;
- @Override protected void onCreate(Bundle b){super.onCreate(b);w=new WebView(this);
-  WebSettings s=w.getSettings();s.setJavaScriptEnabled(true);s.setDomStorageEnabled(true);s.setAllowFileAccess(true);s.setMediaPlaybackRequiresUserGesture(false);
-  if(checkSelfPermission(android.Manifest.permission.CAMERA)!=0)requestPermissions(new String[]{android.Manifest.permission.CAMERA},2);
-  w.setWebChromeClient(new WebChromeClient(){@Override public void onPermissionRequest(PermissionRequest r){r.grant(r.getResources());}
-   @Override public boolean onShowFileChooser(WebView v,ValueCallback<Uri[]> c,FileChooserParams p){
-   cb=c;Intent i=new Intent(Intent.ACTION_GET_CONTENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,p.getMode()==FileChooserParams.MODE_OPEN_MULTIPLE);startActivityForResult(i,1);return true;}});
-  w.addJavascriptInterface(new Object(){@JavascriptInterface public void post(final int id,final String u,final String h,final String b){new Thread(()->{String r;
-   try{java.net.HttpURLConnection c=(java.net.HttpURLConnection)new java.net.URL(u).openConnection();c.setRequestMethod("POST");c.setDoOutput(true);c.setConnectTimeout(30000);c.setReadTimeout(240000);
-    org.json.JSONObject o=new org.json.JSONObject(h);java.util.Iterator<String> k=o.keys();while(k.hasNext()){String n=k.next();c.setRequestProperty(n,o.getString(n));}
-    c.getOutputStream().write(b.getBytes("UTF-8"));java.io.InputStream in=c.getResponseCode()<400?c.getInputStream():c.getErrorStream();
-    java.io.ByteArrayOutputStream bo=new java.io.ByteArrayOutputStream();byte[] buf=new byte[8192];int m;while((m=in.read(buf))>0)bo.write(buf,0,m);r=bo.toString("UTF-8");}
-   catch(Exception e){r="{\"error\":{\"message\":"+org.json.JSONObject.quote(String.valueOf(e))+"}}";}
-   final String fr=r;w.post(()->w.evaluateJavascript("__cb("+id+","+org.json.JSONObject.quote(fr)+")",null));}).start();}},"Native");
-  w.loadUrl("file:///android_asset/index.html");setContentView(w);}
- @Override protected void onActivityResult(int r,int c,Intent d){if(cb!=null){Uri[] u=WebChromeClient.FileChooserParams.parseResult(c,d);if(c==RESULT_OK&&d!=null&&d.getClipData()!=null){u=new Uri[d.getClipData().getItemCount()];for(int k=0;k<u.length;k++)u[k]=d.getClipData().getItemAt(k).getUri();}cb.onReceiveValue(u);cb=null;}}
- @Override public void onBackPressed(){if(w.canGoBack())w.goBack();else super.onBackPressed();}}
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Iterator;
+import java.util.Locale;
+import java.util.Set;
+
+public class MainActivity extends Activity {
+    private WebView webView;
+    private ValueCallback<Uri[]> fileCallback;
+
+    // Bridge contract (used by index.html): window.__cb(id, text) and Native.post(id, url, headersJson, bodyJson)
+    private static final Set<String> ALLOWED_HEADER_NAMES = new HashSet<>(Arrays.asList(
+            "content-type", "authorization", "x-api-key", "anthropic-version",
+            "anthropic-dangerous-direct-browser-access", "accept", "user-agent"));
+    private static final int MAX_REQUEST_BYTES = 8 * 1024 * 1024;
+    private static final int MAX_RESPONSE_BYTES = 16 * 1024 * 1024;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        webView = new WebView(this);
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
+        settings.setAllowContentAccess(false);
+        settings.setAllowFileAccessFromFileURLs(false);
+        settings.setAllowUniversalAccessFromFileURLs(false);
+        settings.setMediaPlaybackRequiresUserGesture(false);
+
+        // CAMERA permission is requested in index.html only when the user taps a camera capture.
+        // No auto-grant here; WebChromeClient grants only permissions the page actually requests.
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                // Grant only the specific resources requested (usually VIDEO_CAPTURE for camera capture).
+                request.grant(request.getResources());
+            }
+
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                fileCallback = callback;
+                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+                intent.addCategory(Intent.CATEGORY_OPENABLE);
+                intent.setType("*/*");
+                intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                startActivityForResult(intent, 1);
+                return true;
+            }
+        });
+
+        webView.addJavascriptInterface(new NativeBridge(), "Native");
+        webView.loadUrl("file:///android_asset/index.html");
+        setContentView(webView);
+    }
+
+    private boolean isAllowedUrl(String urlStr) {
+        if (urlStr == null || urlStr.isEmpty() || urlStr.length() > 2048) return false;
+        try {
+            URL url = new URL(urlStr);
+            String protocol = url.getProtocol().toLowerCase(Locale.ROOT);
+            if (!"https".equals(protocol) && !"http".equals(protocol)) return false;
+            String host = url.getHost();
+            if (host == null || host.isEmpty()) return false;
+            // Plain HTTP only for local/loopback or private-network AI endpoints (e.g. 127.0.0.1:31415 FreeLLMAPI).
+            if ("http".equals(protocol)) {
+                String h = host.toLowerCase(Locale.ROOT);
+                return h.equals("localhost") || h.equals("127.0.0.1") || h.equals("::1")
+                        || h.startsWith("192.168.") || h.startsWith("10.") || h.startsWith("172.16.")
+                        || h.startsWith("172.17.") || h.startsWith("172.18.") || h.startsWith("172.19.")
+                        || h.startsWith("172.2") || h.startsWith("172.30.") || h.startsWith("172.31.");
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private class NativeBridge {
+        @JavascriptInterface
+        public void post(final int id, final String url, final String headersJson, final String body) {
+            new Thread(() -> {
+                String result;
+                try {
+                    if (!isAllowedUrl(url)) throw new IllegalArgumentException("URL not allowed");
+                    if (body != null && body.getBytes(StandardCharsets.UTF_8).length > MAX_REQUEST_BYTES) {
+                        throw new IllegalArgumentException("Request body too large");
+                    }
+                    HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                    conn.setRequestMethod("POST");
+                    conn.setDoOutput(true);
+                    conn.setConnectTimeout(30000);
+                    conn.setReadTimeout(240000);
+                    conn.setInstanceFollowRedirects(false);
+                    if (headersJson != null && !headersJson.isEmpty()) {
+                        JSONObject headers = new JSONObject(headersJson);
+                        Iterator<String> keys = headers.keys();
+                        while (keys.hasNext()) {
+                            String name = keys.next();
+                            String lower = name.toLowerCase(Locale.ROOT);
+                            if (!ALLOWED_HEADER_NAMES.contains(lower)) continue;
+                            if (name.contains("\r") || name.contains("\n")) continue;
+                            String value = headers.getString(name);
+                            if (value.contains("\r") || value.contains("\n")) continue;
+                            conn.setRequestProperty(name, value);
+                        }
+                    }
+                    if (body != null) {
+                        conn.getOutputStream().write(body.getBytes(StandardCharsets.UTF_8));
+                    }
+                    InputStream in = conn.getResponseCode() < 400 ? conn.getInputStream() : conn.getErrorStream();
+                    ByteArrayOutputStream out = new ByteArrayOutputStream();
+                    byte[] buf = new byte[8192];
+                    int read;
+                    int total = 0;
+                    if (in != null) {
+                        while ((read = in.read(buf)) > 0) {
+                            total += read;
+                            if (total > MAX_RESPONSE_BYTES) throw new IllegalArgumentException("Response too large");
+                            out.write(buf, 0, read);
+                        }
+                    }
+                    result = out.toString(StandardCharsets.UTF_8);
+                } catch (Exception e) {
+                    result = "{\"error\":{\"message\":" + JSONObject.quote(String.valueOf(e.getMessage())) + "}}";
+                }
+                final String fr = result;
+                webView.post(() -> webView.evaluateJavascript("__cb(" + id + "," + JSONObject.quote(fr) + ")", null));
+            }).start();
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (fileCallback != null) {
+            Uri[] uris = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+            if (resultCode == RESULT_OK && data != null && data.getClipData() != null) {
+                uris = new Uri[data.getClipData().getItemCount()];
+                for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                    uris[i] = data.getClipData().getUri(i);
+                }
+            }
+            fileCallback.onReceiveValue(uris);
+            fileCallback = null;
+        }
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (webView.canGoBack()) {
+            webView.goBack();
+        } else {
+            super.onBackPressed();
+        }
+    }
+}

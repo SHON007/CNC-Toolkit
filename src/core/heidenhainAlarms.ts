@@ -13,8 +13,8 @@ export function searchHeidenhainAlarms(query: string, limit?: number): Heidenhai
   if (!q) return limit ? HEIDENHAIN_ALARMS.slice(0, limit) : HEIDENHAIN_ALARMS;
   const filtered = HEIDENHAIN_ALARMS.filter(
     (item) =>
-      item.code.toLowerCase().includes(q) ||
-      item.description.toLowerCase().includes(q)
+      (item.code ?? "").toLowerCase().includes(q) ||
+      (item.description ?? "").toLowerCase().includes(q)
   );
   return limit ? filtered.slice(0, limit) : filtered;
 }

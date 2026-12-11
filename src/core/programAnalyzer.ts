@@ -21,11 +21,12 @@ export function analyzeAndRepairProgram(
   rawCode: string,
   machine: MachineKind = "mill"
 ): ProgramAnalysisResult {
+  const safeRawCode = typeof rawCode === "string" ? rawCode : "";
   const profile = getMachineProfile(machine);
   const issues: string[] = [];
   const fixesApplied: string[] = [];
 
-  const normalized = rawCode
+  const normalized = safeRawCode
     .replace(/\r\n/g, "\n")
     .replace(/\r/g, "\n")
     .replace(/[“”]/g, '"')
@@ -123,11 +124,22 @@ export function analyzeAndRepairProgram(
   };
 }
 
+const MAX_PROGRAM_BYTES = 5 * 1024 * 1024;
+
 export async function readProgramFromFile(file: File): Promise<string> {
+  if (file.size > MAX_PROGRAM_BYTES) {
+    throw new Error("Файлът е твърде голям (макс. 5 MB).");
+  }
   return await file.text();
 }
 
 export async function extractProgramTextFromImage(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Избраният файл не е изображение.");
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    throw new Error("Изображението е твърде голямо (макс. 10 MB).");
+  }
   try {
     const mod = await import("tesseract.js");
     const { data } = await mod.recognize(file, "eng");

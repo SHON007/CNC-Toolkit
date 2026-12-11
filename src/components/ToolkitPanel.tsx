@@ -234,20 +234,18 @@ export const ToolkitPanel: React.FC = () => {
         `Условие за незабавно спиране: ${top.stopCondition}`,
       ].join("\n");
 
-      const aiExtra = await runWithFallback(
-        ["gemini-2.5-flash", "gemini-2.0-flash"],
-        async (model) => {
-          const fn = (globalThis as unknown as {
-            __cncGenerate?: (m: string, prompt: string) => Promise<string>;
-          }).__cncGenerate;
-          if (!fn) return "";
-          return await fn(
-            model,
-            `CNC ${activeProfile.labelBg} (${controlFamily}). Заявка: ${symptomInput}`
-          );
-        },
-        1500
-      );
+      let aiExtra = "";
+      try {
+        const result = await runWithFallback({
+          models: ["gemini-2.5-flash", "gemini-2.0-flash"],
+          prompt: `CNC ${activeProfile.labelBg} (${controlFamily}). Заявка: ${symptomInput}`,
+          timeoutMs: 12000,
+        });
+        aiExtra = result.text;
+      } catch {
+        // AI е допълнителен слой — локалният диагностичен протокол остава видим и при липса на AI.
+        aiExtra = "";
+      }
 
       setAiReport(aiExtra ? `${localLines}\n\n--- Допълнителен AI анализ ---\n${aiExtra}` : localLines);
     } finally {
