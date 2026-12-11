@@ -31,6 +31,8 @@ import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Iterator;
 import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 public class MainActivity extends Activity {
@@ -61,6 +63,7 @@ public class MainActivity extends Activity {
             if (prevHandler != null) prevHandler.uncaughtException(thread, throwable);
         });
 
+        requestStartupPermissions();
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -268,6 +271,26 @@ public class MainActivity extends Activity {
                 }
                 pendingCameraRequest = null;
             }
+        }
+    }
+
+    private void requestStartupPermissions() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return;
+        List<String> needed = new ArrayList<>();
+        String[] candidates = new String[]{
+            Manifest.permission.CAMERA,
+            Manifest.permission.RECORD_AUDIO,
+            Build.VERSION.SDK_INT >= 31 ? Manifest.permission.BLUETOOTH_CONNECT : Manifest.permission.BLUETOOTH,
+            Build.VERSION.SDK_INT >= 31 ? Manifest.permission.BLUETOOTH_SCAN : Manifest.permission.BLUETOOTH_ADMIN,
+            Manifest.permission.BODY_SENSORS
+        };
+        for (String perm : candidates) {
+            if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
+                needed.add(perm);
+            }
+        }
+        if (!needed.isEmpty()) {
+            requestPermissions(needed.toArray(new String[0]), 1043);
         }
     }
 }
