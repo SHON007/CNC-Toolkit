@@ -4656,7 +4656,7 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
   function openCameraPermissionsSettings(btn) {
     if (window.Native && typeof window.Native.openAppSettings === 'function') {
       try {
-        window.Native.openAppSettings();
+        window.Native.void(0);
         return;
       } catch (e) {}
     }
