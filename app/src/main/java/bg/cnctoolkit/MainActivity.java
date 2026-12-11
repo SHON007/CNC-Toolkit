@@ -1,6 +1,9 @@
 package bg.cnctoolkit;
 
+import android.Manifest;
 import android.app.Activity;
+import android.content.pm.PackageManager;
+import android.os.Build;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
@@ -33,6 +36,8 @@ import java.util.Set;
 public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
+    private PermissionRequest pendingCameraRequest;
+    private static final int REQ_CAMERA_PERMISSION = 1042;
 
     // Bridge contract (used by index.html): window.__cb(id, text) and Native.post(id, url, headersJson, bodyJson)
     private static final Set<String> ALLOWED_HEADER_NAMES = new HashSet<>(Arrays.asList(
@@ -71,8 +76,24 @@ public class MainActivity extends Activity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(PermissionRequest request) {
-                // Grant only the specific resources requested (usually VIDEO_CAPTURE for camera capture).
-                request.grant(request.getResources());
+                String[] resources = request.getResources();
+                boolean wantsVideo = false;
+                if (resources != null) {
+                    for (String res : resources) {
+                        if (PermissionRequest.RESOURCE_VIDEO_CAPTURE.equals(res)) {
+                            wantsVideo = true;
+                            break;
+                        }
+                    }
+                }
+                if (wantsVideo && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+                        pendingCameraRequest = request;
+                        requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAMERA_PERMISSION);
+                        return;
+                    }
+                }
+                request.grant(resources);
             }
 
             @Override
@@ -231,6 +252,22 @@ public class MainActivity extends Activity {
             webView.goBack();
         } else {
             super.onBackPressed();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == REQ_CAMERA_PERMISSION) {
+            boolean granted = grantResults != null && grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
+            if (pendingCameraRequest != null) {
+                if (granted) {
+                    pendingCameraRequest.grant(pendingCameraRequest.getResources());
+                } else {
+                    pendingCameraRequest.deny();
+                }
+                pendingCameraRequest = null;
+            }
         }
     }
 }
