@@ -4618,4 +4618,36 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function bindCameraButtonsToSettings() {
+  function openCameraPermissionsSettings(btn) {
+    if (window.Native && typeof window.Native.openAppSettings === 'function') {
+      try {
+        window.Native.openAppSettings();
+        return;
+      } catch (e) {}
+    }
+    const ao = document.getElementById('ao');
+    if (ao) {
+      ao.textContent = 'Отвори Настройки → Приложения → CNC Toolkit → Разрешения → Камера.';
+    }
+  }
+
+  ['cam1', 'cam2', 'cnc-cam-fab'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('click', () => openCameraPermissionsSettings(el), true);
+    }
+  });
+
+  document.addEventListener('click', (ev) => {
+    const t = ev.target && ev.target.closest ? ev.target.closest('#cam1,#cam2,#cnc-cam-fab') : null;
+    if (t) {
+      openCameraPermissionsSettings(t);
+    }
+  }, true);
+})();
+</script>
+
 </body></html>
