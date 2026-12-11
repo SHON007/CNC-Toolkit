@@ -189,7 +189,7 @@ function part(){const S=$('seg').value.trim().split(/\n/).map(l=>l.split(';')).f
  z=0;for(let i=S.length-1;i>=0;i--){g+=`G1 X${S[i].d.toFixed(3)}\n`;z-=S[i].L;g+=`G1 Z${z.toFixed(3)}\n`}
  g+=`G1 X${(dm+4).toFixed(1)}\nG40 G0 X200 Z100\nM5\nM30\n`;$('dg').value=g}
 $('mk').onclick=part;
-function img(f){return new Promise(ok=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);ok(c)};im.src=URL.createObjectURL(f)})}
+function img(f){return new Promise((ok,rej)=>{const im=new Image(),url=URL.createObjectURL(f);im.onload=()=>{try{const maxD=1600,sc=Math.min(1,maxD/Math.max(im.naturalWidth||1,im.naturalHeight||1)),c=document.createElement('canvas');c.width=Math.max(1,Math.round((im.naturalWidth||1)*sc));c.height=Math.max(1,Math.round((im.naturalHeight||1)*sc));const ctx=c.getContext('2d');if(ctx)ctx.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);ok(c)}catch(e){URL.revokeObjectURL(url);rej(e)}};im.onerror=e=>{URL.revokeObjectURL(url);rej(e)};im.src=url})}
 async function frames(f,n=6){const v=document.createElement('video');v.muted=true;v.src=URL.createObjectURL(f);await new Promise(ok=>v.onloadedmetadata=ok);
  const w=Math.min(1280,v.videoWidth),hh=Math.round(v.videoHeight*w/v.videoWidth),o=[];
  for(let i=0;i<n;i++){v.currentTime=v.duration*(i+.5)/n;await new Promise(ok=>v.onseeked=ok);const c=document.createElement('canvas');c.width=w;c.height=hh;c.getContext('2d').drawImage(v,0,0,w,hh);o.push(c)}return o}

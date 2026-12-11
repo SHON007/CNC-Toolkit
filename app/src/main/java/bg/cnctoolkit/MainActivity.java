@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 import android.webkit.JavascriptInterface;
 import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
@@ -14,6 +15,8 @@ import android.webkit.WebView;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -38,6 +41,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        final Thread.UncaughtExceptionHandler prevHandler = Thread.getDefaultUncaughtExceptionHandler();
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
+            try {
+                File logFile = new File(getFilesDir(), "crash_log.txt");
+                String entry = "=== CRASH (" + thread.getName() + ") ===\n" + Log.getStackTraceString(throwable) + "\n";
+                try (FileOutputStream fos = new FileOutputStream(logFile, true)) {
+                    fos.write(entry.getBytes(StandardCharsets.UTF_8));
+                }
+            } catch (Exception ignored) {}
+            if (prevHandler != null) prevHandler.uncaughtException(thread, throwable);
+        });
+
         webView = new WebView(this);
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
