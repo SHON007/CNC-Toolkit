@@ -5648,4 +5648,58 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function(){
+  if (window.__cncLevelTareV1) return;
+  window.__cncLevelTareV1 = true;
+
+  let offsetX = 0, offsetY = 0;
+
+  window.cncTareLevel2D = function() {
+    const raw = window.cncRawLevelReading || window.cncLastLevelReading || { x: 0, y: 0 };
+    offsetX = Number(raw.x || 0);
+    offsetY = Number(raw.y || 0);
+    window.cncLevelOffset = { x: offsetX, y: offsetY };
+    const st = document.getElementById("cnc-level-watch-status");
+    if (st) st.textContent = "Занулено (TARE): X=0.00°, Y=0.00°";
+  };
+
+  window.addEventListener("deviceorientation", (e) => {
+    const rx = typeof e.gamma === "number" ? e.gamma : 0;
+    const ry = typeof e.beta === "number" ? e.beta : 0;
+    window.cncRawLevelReading = { x: rx, y: ry };
+    const tx = rx - offsetX;
+    const ty = ry - offsetY;
+    window.cncLastLevelReading = { x: Number(tx.toFixed(3)), y: Number(ty.toFixed(3)), ts: Date.now() };
+    const xEl = document.getElementById("cnc-deg-x");
+    const yEl = document.getElementById("cnc-deg-y");
+    const dot = document.getElementById("cnc-bubble-dot");
+    if (xEl) xEl.textContent = tx.toFixed(2) + "°";
+    if (yEl) yEl.textContent = ty.toFixed(2) + "°";
+    if (dot) {
+      const cx = Math.max(-42, Math.min(42, tx * 1.4));
+      const cy = Math.max(-42, Math.min(42, ty * 1.4));
+      dot.style.transform = `translate(${cx}px, ${cy}px)`;
+    }
+  }, true);
+
+  const iv = setInterval(() => {
+    const modal = document.getElementById("cnc-level-modal");
+    const sendBtn = document.getElementById("cnc-send-watch-btn");
+    if (modal && sendBtn && !document.getElementById("cnc-tare-btn")) {
+      const tareBtn = document.createElement("button");
+      tareBtn.id = "cnc-tare-btn";
+      tareBtn.type = "button";
+      tareBtn.textContent = "🎯 Занули (TARE)";
+      tareBtn.style.cssText = "margin-top:8px;width:100%;padding:7px 10px;border-radius:8px;border:1px solid #38bdf8;background:#0c4a6e;color:#f0f9ff;font-size:12px;font-weight:bold;";
+      tareBtn.addEventListener("click", () => window.cncTareLevel2D());
+      modal.insertBefore(tareBtn, sendBtn);
+      clearInterval(iv);
+    }
+  }, 200);
+  setTimeout(() => clearInterval(iv), 15000);
+})();
+</script>
+
 </body></html>
