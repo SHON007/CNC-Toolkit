@@ -4054,7 +4054,8 @@ function mountAllReviewHardenedExtensions() {
       }
     }
 
-    document.addEventListener('visibilitychange', () => {
+    window.addEventListener('pagehide', stopCamera);
+document.addEventListener('visibilitychange', () => {
       if (document.hidden) stopCamera();
     });
 
@@ -4188,7 +4189,7 @@ domDev.btStatus.textContent = !devState.btEnabled
         devState.ipHost = endpoint.host;
         devState.ipPort = endpoint.port;
         devState.ipConnected = true;
-        devState.ipLastStatus = endpoint.proto + '://' + endpoint.host + ':' + endpoint.port;
+        devState.ipLastStatus = '[QR] ' + endpoint.proto + '://' + endpoint.host + ':' + endpoint.port;
       } else {
         devState.ipLastStatus = 'Прочетен QR: ' + txt.slice(0, 60);
       }
