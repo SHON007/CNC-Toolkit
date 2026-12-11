@@ -4689,4 +4689,38 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
   }, { passive: true });
 })();
 </script>
+<script>
+(function initOfflineOnlineBridge(){
+  if (window.__cncOfflineOnlineBridge) return;
+  window.__cncOfflineOnlineBridge = true;
+
+  window.cncImportKeys = function(input) {
+    try {
+      const data = typeof input === 'string' ? JSON.parse(input) : input;
+      const list = Array.isArray(data) ? data : (Array.isArray(data && data.keys) ? data.keys : []);
+      const map = {};
+      for (const item of list) {
+        if (!item || !item.platform || !item.key) continue;
+        map[String(item.platform).toLowerCase()] = {
+          key: String(item.key).trim(),
+          label: item.label ? String(item.label) : '',
+          baseUrl: item.baseUrl ? String(item.baseUrl) : ''
+        };
+      }
+      localStorage.setItem('cnc_provider_keys_v1', JSON.stringify(map));
+      if (map.google && map.google.key && !localStorage.getItem('gemini_api_key')) {
+        localStorage.setItem('gemini_api_key', map.google.key);
+      }
+      return Object.keys(map).length;
+    } catch (e) {
+      console.warn('cncImportKeys failed:', e);
+      return 0;
+    }
+  };
+
+  window.cncIsOnline = function() {
+    return typeof navigator === 'undefined' ? true : Boolean(navigator.onLine);
+  };
+})();
+</script>
 </body></html>
