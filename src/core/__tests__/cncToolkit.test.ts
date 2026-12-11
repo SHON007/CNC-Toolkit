@@ -314,3 +314,5 @@ const __hTool = require("node:fs").readFileSync(require("node:path").resolve(pro
 const __hTh = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hTh.includes("cnc-thread-pitch-inp") || !__hTh.includes("cnc-thread-cycle-out")) throw new Error("Missing thread/cycle helper"); console.log("Thread & cycle helper check passed.");
 
 const __hRec = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hRec.includes("__cncCalcFeedFromDia")) throw new Error("Missing RPM-linked feed calculation"); console.log("Recommendations check passed.");
+
+const __hAll = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hAll.includes("cnc-ap-depth-inp") || !__hAll.includes("ti_6al4v") || !__hAll.includes("face_50_5z")) throw new Error("Missing full CNC extensions"); console.log("Full CNC extensions check passed.");

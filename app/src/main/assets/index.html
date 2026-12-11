@@ -932,6 +932,32 @@ const CNC_MAT_PRESETS = {
   }
   document.addEventListener('DOMContentLoaded', mountThreadAndCycleHelper);
   if (document.readyState !== 'loading') mountThreadAndCycleHelper();
+  Object.assign(CNC_MAT_PRESETS, {
+    ti_6al4v: { name: 'Ti-6Al-4V', vc: 55, fz: 0.05 },
+    cast_gg25: { name: 'Cast GG25', vc: 120, fz: 0.14 },
+    alu_7075: { name: 'Alu 7075', vc: 250, fz: 0.11 }
+  });
+  Object.assign(CNC_TOOL_PRESETS, {
+    face_50_5z: { name: 'Face Mill Ø50 5Z', dia: 50, teeth: 5 },
+    chamfer_8_2z: { name: 'Spot/Chamfer Ø8 2Z', dia: 8, teeth: 2 }
+  });
+  function mountExtendedCncHelpers() {
+    const box = document.getElementById('cnc-thread-cycle-box');
+    if (!box || document.getElementById('cnc-ap-depth-inp')) return;
+    const apInp = document.createElement('input'); apInp.id = 'cnc-ap-depth-inp'; apInp.type = 'number'; apInp.step = '0.5'; apInp.value = '2';
+    const totInp = document.createElement('input'); totInp.id = 'cnc-tot-depth-inp'; totInp.type = 'number'; totInp.step = '1'; totInp.value = '10';
+    const extOut = document.createElement('div'); extOut.id = 'cnc-ext-passes-out';
+    const upd = () => {
+      const ap = Math.max(0.1, Number(apInp.value) || 2), tot = Math.max(ap, Number(totInp.value) || 10);
+      const passes = Math.ceil(tot / ap);
+      const baseFeed = Math.max(1, Number(window.__cncCalcFeedFromDia) || 400);
+      extOut.textContent = 'Passes: ' + passes + ' (ap ' + ap + 'mm) | Est Total: ' + ((passes * Math.max(1, Number(document.getElementById('cnc-cut-len-inp')?.value) || 120)) / baseFeed).toFixed(2) + ' min';
+    };
+    apInp.addEventListener('input', upd); totInp.addEventListener('input', upd); upd();
+    box.append(apInp, totInp, extOut);
+  }
+  document.addEventListener('DOMContentLoaded', mountExtendedCncHelpers);
+  if (document.readyState !== 'loading') mountExtendedCncHelpers();
   if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', () => setTimeout(mountMultiModelSim, 50));
 } else {
