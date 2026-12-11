@@ -924,7 +924,7 @@ const CNC_MAT_PRESETS = {
     const out = document.createElement('div'); out.id = 'cnc-thread-cycle-out';
     const calc = () => {
       const pitch = Math.max(0.1, Number(pInp.value) || 1.5), len = Math.max(1, Number(dInp.value) || 120);
-      const feed = Math.max(1, Number(document.getElementById('cnc-calc-fz')?.value) || 0.1) * Math.max(1, Number(document.getElementById('cnc-calc-teeth')?.value) || 4) * Math.max(1, Number(document.getElementById('cnc-calc-vc')?.value) || 150);
+      const vcVal = Math.max(1, Number(document.getElementById('cnc-calc-vc')?.value) || 150); const diaVal = Math.max(0.5, Number(document.getElementById('cnc-calc-dia')?.value) || 10); const fzVal = Math.max(0.005, Number(document.getElementById('cnc-calc-fz')?.value) || 0.1); const zVal = Math.max(1, Number(document.getElementById('cnc-calc-teeth')?.value) || 4); const rpmVal = (1000 * vcVal) / (Math.PI * diaVal); const feed = Math.max(1, fzVal * zVal * rpmVal); window.__cncCalcFeedFromDia = feed;
       out.textContent = 'Thread H: ' + (0.6495 * pitch).toFixed(2) + ' mm | Est Cut: ' + (len / feed).toFixed(2) + ' min';
     };
     pInp.addEventListener('input', calc); dInp.addEventListener('input', calc); calc();

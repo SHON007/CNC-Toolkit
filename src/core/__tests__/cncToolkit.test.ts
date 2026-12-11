@@ -312,3 +312,5 @@ const __hMat = require("node:fs").readFileSync(require("node:path").resolve(proc
 const __hTool = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hTool.includes("cnc-tool-preset-select")) throw new Error("Missing tool presets"); console.log("Tool presets & catalog check passed.");
 
 const __hTh = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hTh.includes("cnc-thread-pitch-inp") || !__hTh.includes("cnc-thread-cycle-out")) throw new Error("Missing thread/cycle helper"); console.log("Thread & cycle helper check passed.");
+
+const __hRec = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hRec.includes("__cncCalcFeedFromDia")) throw new Error("Missing RPM-linked feed calculation"); console.log("Recommendations check passed.");
