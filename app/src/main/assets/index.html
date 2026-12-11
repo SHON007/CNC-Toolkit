@@ -17,7 +17,7 @@ canvas{width:100%;height:52vh;background:var(--pn);border:1px solid var(--ln);bo
 label{display:block;margin:10px 0 4px;color:var(--mu);font-size:14px}
 .ck{flex:0 0 auto;display:flex;gap:4px;align-items:center;font-size:13px}.ck input{width:auto}
 #risk{font:700 48px inherit;font-family:inherit;margin-top:14px}
-video{width:100%;border-radius:6px;display:none;margin-top:8px}</style></head><body>
+video{width:100%;border-radius:6px;display:none;margin-top:8px}</style><script src="alarms_db.js"></script></head><body>
 <nav><button class="on" data-t="g">G-code</button><button data-t="t">Trace</button><button data-t="m">Поддр.</button><button data-t="a">Аларми</button><button data-t="d">Детайл</button><button data-t="k">Режими</button><button data-t="ai">AI анализ</button></nav>
 <section id="g" class="on">
 <textarea id="code" spellcheck="false"></textarea>
@@ -40,7 +40,7 @@ video{width:100%;border-radius:6px;display:none;margin-top:8px}</style></head><b
 <label>Износване на инструмента, min</label><input id="tw" type="number" value="100">
 <div id="risk"></div><div class="st" id="ms"></div></section>
 <section id="a">
-<div class="row"><input id="an" type="number" placeholder="Номер на аларма, напр. 61445"><button class="b p" id="ag">Намери решение</button></div>
+<div class="row"><input id="an" placeholder="Номер или текст: 61445, 160-003C, spindle"><button class="b p" id="ag">Намери решение</button></div>
 <button class="b" id="cam1" style="width:100%">Снимай екрана на машината</button><video id="v1" playsinline muted></video><label>Или избери снимка или видео на алармата</label><input type="file" id="aimg" accept="image/*,video/*" multiple><button class="b p" id="aai" style="width:100%;margin-top:8px">AI анализ: решение стъпка по стъпка</button><div class="st" id="ao2" style="font-size:15px;color:var(--tx)"></div>
 <div class="st" id="ao">Въведи номер или снимай екрана с алармата. Разпознаването на текст от снимка изисква интернет.</div>
 <label>Добави аларма от твоите машини: номер; текст; решение</label><input id="aadd" placeholder="700123; Ниско налягане хидравлика; Провери помпата">
@@ -166,12 +166,16 @@ const AL={3000:['Аварийно спиране','Освободи бутона
 61446:['Провери ъгъла на пластината и задния ъгъл','Въведи ъгъла на пластината и задния ъгъл в корекцията на инструмента.'],
 61501:['Симулацията е активна','Нулирай симулацията, RESET и рестартирай програмата.']};
 let my={};try{my=JSON.parse(localStorage.al||'{}')}catch(e){}
-function al(n){n=+n;const a=my[n]||AL[n];if(a)return`${n}: ${a[0]}\nРешение: ${a[1]}`;
- if(n>=700000&&n<710000)return`${n}: PLC аларма на производителя на машината. Текстът и решението са в документацията ѝ. Добави я отдолу.`;
- return`${n}: няма я в базата. Натисни Help на пулта за текста и я добави отдолу.`}
+function al(q){q=String(q).trim().toUpperCase();const n=/^\d+$/.test(q)?+q:0,a=n&&(my[n]||AL[n]);if(a)return`${q}: ${a[0]}\nРешение: ${a[1]}`;
+ const D=window.ALDB||{h:[],d:[]},d=D.d.find(x=>x.code.toUpperCase()==q);
+ if(d)return`${d.code} (${d.brand}): ${d.title}\nПричини: ${d.causes.join('; ')}\nСтъпки:\n${d.steps.map((x,i)=>i+1+'. '+x).join('\n')}\nИзчистване: ${d.clear_condition||'RESET'}`;
+ const h=D.h.find(x=>x[0]==q);if(h)return`${h[0]} (${h[3]}): ${h[1]}\nКатегория: ${h[2]}\nЗа решение стъпка по стъпка натисни „AI анализ“.`;
+ if(n>=700000&&n<710000)return`${q}: PLC аларма на производителя на машината. Текстът и решението са в документацията ѝ. Добави я отдолу.`;
+ const m=q.length>2&&!n?D.h.filter(x=>x[1].toUpperCase().includes(q)).slice(0,8):[];if(m.length)return'Намерени по текст:\n'+m.map(x=>x[0]+': '+x[1]).join('\n');
+ return`${q}: няма я в базата. Натисни Help на пулта за текста и я добави отдолу.`}
 $('ag').onclick=()=>$('ao').textContent=al($('an').value);
 $('asave').onclick=()=>{const[n,t,s]=$('aadd').value.split(';').map(x=>x.trim());if(!+n||!t)return;my[+n]=[t,s||''];try{localStorage.al=JSON.stringify(my)}catch(e){}$('ao').textContent='Запазена.\n'+al(n);$('aadd').value=''};
-let lastC=null,lastTxt='';function ocr(c){lastC=c;$('ao').textContent='Разпознавам текста…';const go=()=>Tesseract.recognize(c,'eng').then(r=>{lastTxt=r.data.text;const ns=[...new Set(r.data.text.match(/\b\d{4,6}\b/g)||[])];
+let lastC=null,lastTxt='';function ocr(c){lastC=c;$('ao').textContent='Разпознавам текста…';const go=()=>Tesseract.recognize(c,'eng').then(r=>{lastTxt=r.data.text;const ns=[...new Set(r.data.text.match(/\b\d{3}-[0-9A-F]{4}\b|\b\d{4,6}\b/gi)||[])];
  $('ao').textContent=ns.length?ns.map(al).join('\n\n'):'Не открих номер на аларма. Снимай по-отблизо, без отблясъци.'}).catch(()=>$('ao').textContent='Разпознаването не успя: провери интернета.');
  if(window.Tesseract)go();else{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=go;s.onerror=()=>$('ao').textContent='Няма интернет за разпознаване. Въведи номера ръчно.';document.head.appendChild(s)}}
 $('cam1').onclick=()=>cam($('cam1'),$('v1'),ocr);
@@ -440,10 +444,9 @@ function parseUniversalInput(raw){
 
   // MTConnect XML / SHDR бързо разпознаване
   if(/<SpindleSpeed|<PathFeedrate|spindle_speed|path_feedrate/i.test(txt)){
-    const spm=txt.match(/<SpindleSpeed[^>]*>(d+(?:.d+)?)</SpindleSpeed>|spindle_speed|(d+(?:.d+)?)/i);
-    const fdm=txt.match(/<PathFeedrate[^>]*>(d+(?:.d+)?)</PathFeedrate>|path_feedrate|(d+(?:.d+)?)/i);
-    const alm=txt.match(/<Condition[^>]*>([^<]+)</Condition>|alarm|([^|
-]+)/i);
+    const spm=txt.match(/<SpindleSpeed[^>]*>(\d+(?:\.\d+)?)<\/SpindleSpeed>|spindle_speed|(\d+(?:\.\d+)?)/i);
+    const fdm=txt.match(/<PathFeedrate[^>]*>(\d+(?:\.\d+)?)<\/PathFeedrate>|path_feedrate|(\d+(?:\.\d+)?)/i);
+    const alm=txt.match(/<Condition[^>]*>([^<]+)<\/Condition>|alarm|([^|\n]+)/i);
     return {
       rpm:spm ? Number(spm[1] || spm[2]) : NaN,
       feed:fdm ? Number(fdm[1] || fdm[2]) : NaN,
@@ -453,9 +456,7 @@ function parseUniversalInput(raw){
   }
 
   // CSV ред или таблица
-  const lines=txt.split(/
-?
-/).map(x=>x.trim()).filter(Boolean);
+  const lines=txt.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const row=lines.length>1 && /rpm|torque|wear|spindle/i.test(lines[0]) ? lines[1] : lines[lines.length-1];
   if(row && row.includes(',')){
     const c=row.split(',').map(x=>Number(x.trim()));
@@ -465,8 +466,8 @@ function parseUniversalInput(raw){
   }
 
   // G/M код
-  const sM=txt.match(/S(d+(?:.d+)?)/i);
-  const fM=txt.match(/F(d+(?:.d+)?)/i);
+  const sM=txt.match(/\bS(\d+(?:\.\d+)?)/i);
+  const fM=txt.match(/\bF(\d+(?:\.\d+)?)/i);
   return {
     rpm:sM ? Number(sM[1]) : NaN,
     feed:fM ? Number(fM[1]) : NaN,
@@ -477,14 +478,14 @@ function parseUniversalInput(raw){
 function analyzeNcConflicts(ncText){
   const raw=String(ncText||'');
   const checks=[];
-  const sMatch=raw.match(/S(d+(?:.d+)?)/i);
+  const sMatch=raw.match(/\bS(\d+(?:\.\d+)?)/i);
   const rpm=sMatch ? Number(sMatch[1]) : 0;
-  const hasG54=/G5[4-9]/i.test(raw);
-  const hasG9091=/(G90|G91)/i.test(raw);
-  const hasG43=/G43/i.test(raw);
-  const hasH=/Hd+/i.test(raw);
-  const hasSpindle=/(M03|M04)/i.test(raw);
-  const hasCoolant=/(M07|M08)/i.test(raw);
+  const hasG54=/\bG5[4-9]\b/i.test(raw);
+  const hasG9091=/\b(G90|G91)\b/i.test(raw);
+  const hasG43=/\bG43\b/i.test(raw);
+  const hasH=/\bHd+\b/i.test(raw);
+  const hasSpindle=/\b(M03|M04)\b/i.test(raw);
+  const hasCoolant=/\b(M07|M08)\b/i.test(raw);
 
   if(!hasG54) checks.push('Липсва координатна система (G54–G59).');
   if(!hasG9091) checks.push('Липсва режим на програмиране (G90/G91).');
@@ -554,7 +555,7 @@ function renderSuite(){
       '<div id="dt-bars-box" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:6px;margin-bottom:8px;"></div>'+
       '<div id="dt-nc-audit" style="margin-bottom:8px;"></div>'+
       '<div style="font-weight:700;margin-bottom:4px;">Импорт (JSON / MTConnect / CSV / G-код) & Проби от източници</div>'+
-      '<textarea id="dt-raw-import" rows="2" placeholder='{"rpm":9400,"trq":61,"prc":48,"wear":74,"alarm":"25050"} или CSV: 8500,45,23,44,65,40,20 или MTConnect/G-код' style="width:100%;padding:6px;border-radius:4px;font-family:monospace;font-size:11px;"></textarea>'+
+      '<textarea id="dt-raw-import" rows="2" placeholder=\'{"rpm":9400,"trq":61,"prc":48,"wear":74,"alarm":"25050"} или CSV: 8500,45,23,44,65,40,20 или MTConnect/G-код\' style="width:100%;padding:6px;border-radius:4px;font-family:monospace;font-size:11px;"></textarea>'+
       '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center;">'+
       '<button id="dt-apply-import" type="button" class="cnc-action-btn" style="padding:5px 10px;border-radius:6px;cursor:pointer;font-size:12px;font-weight:600;">Приложи импорта</button>'+
       '<select id="dt-sample-repo" style="padding:4px 6px;border-radius:4px;font-size:12px;"><option value="">-- Избери проба от репозиториум --</option></select>'+
@@ -620,9 +621,8 @@ function renderSuite(){
         'Време: '+new Date().toISOString(),
         'Профил: '+profile,
         'Динамика: '+dyn.isoZone+' | Chatter '+dyn.chatterPct+'% | Дрейф ~'+dyn.driftUm+' µm (ΔT '+dyn.deltaT+' C) | Препоръч. RPM '+dyn.rpmSuggest,
-        'Обобщение: '+out.replace(/s+/g,' ').trim()
-      ].join('
-');
+        'Обобщение: '+out.replace(/\s+/g,' ').trim()
+      ].join('\n');
     };
 
     document.getElementById('dt-gen-report').addEventListener('click',function(){
@@ -774,7 +774,7 @@ function runUnifiedSimulation(modeKey, modelKey) {
   const chatterPct = Math.min(99, Math.max(1, Math.round((((sh / 100) * 0.45 + (wear / 100) * 0.25 + Math.min(1, Math.max(0, (rpm - 3000) / 15000)) * 0.15 + Math.min(1, Math.max(0, trq / 120)) * 0.15) * 100) * mode.dynMult)));
 
   const aePct = Math.min(99, Math.max(1, Math.round((((wear / 100) * 0.45 + (sh / 100) * 0.3 + (trq / 120) * 0.15 + (vis / 100) * 0.1) * 100) * mode.aeMult)));
-  const hasRotary = /([ABC]|G68.2|TCPC|TRAORI)/i.test(ncText);
+  const hasRotary = /\b([ABC]|G68.2|TCPC|TRAORI)\b/i.test(ncText);
   const fiveAxisLoadPct = Math.min(99, Math.max(1, Math.round((((chatterPct / 100) * 0.4 + (trq / 120) * 0.35 + Math.min(1, Math.max(0, rpm / 18000)) * 0.25) * 100) * mode.fiveAxisMult * (hasRotary ? 1.12 : 1.0))));
 
   const baseRisk = ((wear / 100) * mode.wearMult * 0.36) + ((chatterPct / 100) * 0.26) + ((aePct / 100) * 0.16) + ((fiveAxisLoadPct / 100) * 0.1) + (Math.min(1, deltaT / 25) * 0.12) + model.riskBias;
@@ -782,7 +782,7 @@ function runUnifiedSimulation(modeKey, modelKey) {
   const health = Math.max(0, Math.round((1 - risk) * 100));
   const rulMin = Number(((120 * Math.max(0.05, 1 - (wear / 100) * mode.wearMult) / (1 + risk * 1.2)) * mode.rulMult * model.rulScale).toFixed(1));
 
-  const gCount = (ncText.match(/Gd+/gi) || []).length;
+  const gCount = (ncText.match(/\bGd+\b/gi) || []).length;
   const advice = risk >= 0.65
     ? 'Висок риск: намалете подаването/оборотите, проверете инструмента, AE сигнала и охлаждането.'
     : (aePct >= 70 ? 'Повишени акустични емисии (AE): проверете режещия ръб за микронапуквания или триене.'
@@ -1076,39 +1076,18 @@ const CNC_MAT_PRESETS = {
 }
 })();</script><script id="cnc-cadcam-bridge">(function(){
 const CAD_REFS = [
-  { name: 'ivaCAM', role: '2D/3D CAM (DXF/SVG), tool library, material removal & .cps posts', sampleNc: 'G90 G54 G43 H04 T04 M06
-S12000 M03 M08 F2400
-G01 X60.0 Y-15.0 Z-2.5' },
-  { name: 'OpenCAMStudio', role: '2.5D milling CAM (DXF/DWG), stock sim & GRBL/LinuxCNC/Fanuc/Haas posts', sampleNc: 'G90 G54 G43 H02 T02 M06
-S9000 M03 M08 F1900
-G01 X45.0 Y10.0 Z-3.0' },
-  { name: 'PureCutCNC', role: '2.5D + 3D CAD/CAM, rotary A-axis & heightfield material removal', sampleNc: 'G90 G54 G43 H05 T05 M06
-S11000 M03 M08 F2200 A45.0
-G01 X50.0 Y-8.0 Z-4.0' },
-  { name: 'gcode-collision-check', role: 'Full tool assembly (endmill + holder + collet) collision check vs stock/fixture', sampleNc: 'G90 G54 G43 H01 T01 M06
-S7500 M03 F1600
-G01 X30.0 Y-5.0 Z-12.0' },
-  { name: 'cnc-route-studio', role: 'Fanuc-style 3+1 axis route preflight & toolpath verification', sampleNc: 'G90 G54 G43 H03 T03 M06
-S10000 M03 M08 F2500
-G01 X70.0 Y-18.0 Z-3.5' }
+  { name: 'ivaCAM', role: '2D/3D CAM (DXF/SVG), tool library, material removal & .cps posts', sampleNc: 'G90 G54 G43 H04 T04 M06\nS12000 M03 M08 F2400\nG01 X60.0 Y-15.0 Z-2.5' },
+  { name: 'OpenCAMStudio', role: '2.5D milling CAM (DXF/DWG), stock sim & GRBL/LinuxCNC/Fanuc/Haas posts', sampleNc: 'G90 G54 G43 H02 T02 M06\nS9000 M03 M08 F1900\nG01 X45.0 Y10.0 Z-3.0' },
+  { name: 'PureCutCNC', role: '2.5D + 3D CAD/CAM, rotary A-axis & heightfield material removal', sampleNc: 'G90 G54 G43 H05 T05 M06\nS11000 M03 M08 F2200 A45.0\nG01 X50.0 Y-8.0 Z-4.0' },
+  { name: 'gcode-collision-check', role: 'Full tool assembly (endmill + holder + collet) collision check vs stock/fixture', sampleNc: 'G90 G54 G43 H01 T01 M06\nS7500 M03 F1600\nG01 X30.0 Y-5.0 Z-12.0' },
+  { name: 'cnc-route-studio', role: 'Fanuc-style 3+1 axis route preflight & toolpath verification', sampleNc: 'G90 G54 G43 H03 T03 M06\nS10000 M03 M08 F2500\nG01 X70.0 Y-18.0 Z-3.5' }
 ];
 
 const POSTS = {
-  fanuc: { name: 'Fanuc / Haas', header: 'G90 G54 G40 G80 G49', footer: 'M09
-M05
-G91 G28 Z0
-M30' },
-  linuxcnc: { name: 'LinuxCNC', header: 'G90 G54 G40 G49 G64 P0.01', footer: 'M09
-M05
-G53 G0 Z0
-M02' },
-  grbl: { name: 'GRBL / FluidNC', header: 'G90 G54 G21 G17', footer: 'M09
-M05
-G0 Z5
-M30' },
-  siemens: { name: 'Siemens / Heidenhain', header: 'G90 G54 G17 DIAMOF', footer: 'M09
-M05
-M30' }
+  fanuc: { name: 'Fanuc / Haas', header: 'G90 G54 G40 G80 G49', footer: 'M09\nM05\nG91 G28 Z0\nM30' },
+  linuxcnc: { name: 'LinuxCNC', header: 'G90 G54 G40 G49 G64 P0.01', footer: 'M09\nM05\nG53 G0 Z0\nM02' },
+  grbl: { name: 'GRBL / FluidNC', header: 'G90 G54 G21 G17', footer: 'M09\nM05\nG0 Z5\nM30' },
+  siemens: { name: 'Siemens / Heidenhain', header: 'G90 G54 G17 DIAMOF', footer: 'M09\nM05\nM30' }
 };
 
 function getNumVal(id, fb) {
@@ -1126,27 +1105,23 @@ function runCadCamPreflight() {
   const wear = getNumVal('dt-wear', 80);
   const sh = getNumVal('dt-sh', 55);
 
-  const fMatch = ncRaw.match(/F(d+(?:.d+)?)/i);
+  const fMatch = ncRaw.match(/\bF(\d+(?:\.\d+)?)/i);
   const feed = fMatch ? Number(fMatch[1]) : 1800;
-  const lines = ncRaw ? ncRaw.split(/
-?
-/).filter(Boolean).length : 0;
+  const lines = ncRaw ? ncRaw.split(/\r?\n/).filter(Boolean).length : 0;
 
   const opFactor = op === '5axis-rotary' ? 1.45 : (op === '3d-finish' ? 1.25 : 1.0);
   const estCycleMin = Number((((Math.max(1, lines) * 0.35 + (feed / 2500) * 1.4) * opFactor)).toFixed(1));
 
   const warnings = [];
-  if (!/G43/i.test(ncRaw)) warnings.push('Липсва G43 корекция за дължина на инструмента.');
-  if (op === '5axis-rotary' && !/([ABC]|G68.2|TCPC|TRAORI)/i.test(ncRaw)) {
+  if (!/\bG43\b/i.test(ncRaw)) warnings.push('Липсва G43 корекция за дължина на инструмента.');
+  if (op === '5axis-rotary' && !/\b([ABC]|G68.2|TCPC|TRAORI)\b/i.test(ncRaw)) {
     warnings.push('Избран е 5-осен/ротационен режим, но в NC кода липсват ротационни оси/команди.');
   }
   if (wear >= 80) warnings.push('Високо износване на инструмента (>=80%) — проверете държач/ръб преди реза.');
   if (sh >= 70) warnings.push('Повишени вибрации/SHM (>=70) — направете preflight проверка на захващането.');
   if (rpm > 24000) warnings.push('Оборотите надвишават 24,000 RPM.');
 
-  const postPreview = post.header + '
-' + (ncRaw || 'G01 X10 Y10 Z-1') + '
-' + post.footer;
+  const postPreview = post.header + '\n' + (ncRaw || 'G01 X10 Y10 Z-1') + '\n' + post.footer;
 
   return {
     op,
@@ -1239,16 +1214,12 @@ const CPP_CADCAM_REPOS = [
   {
     name: 'fontanf/packingsolver (C++)',
     role: '2D/3D геометрия, nesting и разкрояване за CNC/CAD/CAM',
-    sampleNc: 'G90 G54 G43 H06 T06 M06
-S11000 M03 M08 F2400
-G01 X120.0 Y80.0 Z-2.0'
+    sampleNc: 'G90 G54 G43 H06 T06 M06\nS11000 M03 M08 F2400\nG01 X120.0 Y80.0 Z-2.0'
   },
   {
     name: 'amandabl4661/mastercam-programming (C++)',
     role: 'Mastercam CNC програмиране, траектории и производствен поток',
-    sampleNc: 'G90 G54 G43 H07 T07 M06
-S9500 M03 M08 F2100
-G01 X75.0 Y-25.0 Z-4.0'
+    sampleNc: 'G90 G54 G43 H07 T07 M06\nS9500 M03 M08 F2100\nG01 X75.0 Y-25.0 Z-4.0'
   }
 ];
 
@@ -1265,9 +1236,7 @@ function parseDxfSvgToGcode(raw, cutZ, feed, rpm) {
   const points = [];
 
   // DXF групи: 10/20 (първа точка), 11/21 (втора точка)
-  const dxfLines = txt.split(/
-?
-/).map(s => s.trim());
+  const dxfLines = txt.split(/\r?\n/).map(s => s.trim());
   let cur = {};
   for (let i = 0; i < dxfLines.length - 1; i += 2) {
     const code = dxfLines[i];
@@ -1292,32 +1261,32 @@ function parseDxfSvgToGcode(raw, cutZ, feed, rpm) {
   }
 
   // SVG <line>, <rect>, <circle>, <polyline>/<polygon>
-  for (const m of txt.matchAll(/<line[^>]*>/gi)) {
+  for (const m of txt.matchAll(/<line\b[^>]*>/gi)) {
     const tag = m[0];
-    const x1 = Number((tag.match(/x1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
-    const y1 = Number((tag.match(/y1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
-    const x2 = Number((tag.match(/x2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
-    const y2 = Number((tag.match(/y2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const x1 = Number((tag.match(/\bx1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const y1 = Number((tag.match(/\by1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const x2 = Number((tag.match(/\bx2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const y2 = Number((tag.match(/\by2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
     if (!Number.isNaN(x1) && !Number.isNaN(y1)) points.push({ x: x1, y: y1 });
     if (!Number.isNaN(x2) && !Number.isNaN(y2)) points.push({ x: x2, y: y2 });
   }
 
-  for (const m of txt.matchAll(/<rect[^>]*>/gi)) {
+  for (const m of txt.matchAll(/<rect\b[^>]*>/gi)) {
     const tag = m[0];
-    const x = Number((tag.match(/x=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0);
-    const y = Number((tag.match(/y=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0);
-    const w = Number((tag.match(/width=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
-    const h = Number((tag.match(/height=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const x = Number((tag.match(/\bx=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0);
+    const y = Number((tag.match(/\by=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0);
+    const w = Number((tag.match(/\bwidth=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const h = Number((tag.match(/\bheight=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
     if (!Number.isNaN(w) && !Number.isNaN(h)) {
       points.push({ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }, { x, y });
     }
   }
 
-  for (const m of txt.matchAll(/<circle[^>]*>/gi)) {
+  for (const m of txt.matchAll(/<circle\b[^>]*>/gi)) {
     const tag = m[0];
-    const cx = Number((tag.match(/cx=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
-    const cy = Number((tag.match(/cy=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
-    const r = Number((tag.match(/r=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const cx = Number((tag.match(/\bcx=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const cy = Number((tag.match(/\bcy=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const r = Number((tag.match(/\br=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
     if (!Number.isNaN(cx) && !Number.isNaN(cy) && !Number.isNaN(r) && r > 0) {
       const steps = 12;
       for (let k = 0; k <= steps; k++) {
@@ -1330,7 +1299,7 @@ function parseDxfSvgToGcode(raw, cutZ, feed, rpm) {
     }
   }
 
-  for (const m of txt.matchAll(/<(?:polyline|polygon)[^>]*points=["']([^"']+)["'][^>]*>/gi)) {
+  for (const m of txt.matchAll(/<(?:polyline|polygon)\b[^>]*\bpoints=["']([^"']+)["'][^>]*>/gi)) {
     const tokens = m[1].trim().split(/[s,]+/).map(Number).filter(n => !Number.isNaN(n));
     for (let i = 0; i + 1 < tokens.length; i += 2) {
       points.push({ x: tokens[i], y: tokens[i + 1] });
@@ -1339,7 +1308,7 @@ function parseDxfSvgToGcode(raw, cutZ, feed, rpm) {
 
   // Резервен парсер за двойки координати X,Y или X.. Y.. в текст
   if (!points.length) {
-    for (const m of txt.matchAll(/Xs*(-?d+(?:.d+)?)s*[,;s]s*Ys*(-?d+(?:.d+)?)/gi)) {
+    for (const m of txt.matchAll(/\bXs*(-?d+(?:.d+)?)s*[,;s]s*Ys*(-?d+(?:.d+)?)/gi)) {
       points.push({ x: Number(m[1]), y: Number(m[2]) });
     }
   }
@@ -1376,8 +1345,7 @@ function parseDxfSvgToGcode(raw, cutZ, feed, rpm) {
   }
   gLines.push('G00 Z10.0', 'M09', 'M05');
 
-  return { points, bounds, gcode: gLines.join('
-') };
+  return { points, bounds, gcode: gLines.join('\n') };
 }
 
 function mountDxfSvgAndCppCam() {
@@ -1479,33 +1447,25 @@ const SCENARIOS = [
   {
     name: '3-осно HSM Алуминий',
     rpm: 14500, trq: 38, air: 22, prc: 37, wear: 28, sh: 26, vis: 15,
-    nc: 'G90 G54 G43 H02 T02 M06
-S14500 M03 M08 F3200
-G01 X80.0 Y25.0 Z-2.5',
+    nc: 'G90 G54 G43 H02 T02 M06\nS14500 M03 M08 F3200\nG01 X80.0 Y25.0 Z-2.5',
     svg: '<rect x="0" y="0" width="80" height="40" /><circle cx="40" cy="20" r="10" />'
   },
   {
     name: '5-осно Контурно Рязане',
     rpm: 11000, trq: 56, air: 23, prc: 45, wear: 52, sh: 46, vis: 25,
-    nc: 'G90 G54 G43 H05 T05 M06 A15.0 B-5.0
-S11000 M03 M08 F2400
-G01 X95.0 Y-20.0 Z-4.0',
+    nc: 'G90 G54 G43 H05 T05 M06 A15.0 B-5.0\nS11000 M03 M08 F2400\nG01 X95.0 Y-20.0 Z-4.0',
     svg: '<line x1="0" y1="0" x2="95" y2="0" /><line x1="95" y1="0" x2="95" y2="50" />'
   },
   {
     name: 'Тежък Чернов Рез Стомана',
     rpm: 3800, trq: 88, air: 24, prc: 54, wear: 79, sh: 68, vis: 42,
-    nc: 'G90 G54 G43 H01 T01 M06
-S3800 M03 M08 F950
-G01 X60.0 Y15.0 Z-6.0',
+    nc: 'G90 G54 G43 H01 T01 M06\nS3800 M03 M08 F950\nG01 X60.0 Y15.0 Z-6.0',
     svg: '<rect x="5" y="5" width="60" height="35" />'
   },
   {
     name: 'Термичен / Шпинделен Тест',
     rpm: 12000, trq: 62, air: 22, prc: 52, wear: 65, sh: 62, vis: 30,
-    nc: 'G90 G54 G43 H03 T03 M06
-S12000 M03 M07 F2100
-G01 X50.0 Y10.0 Z-2.0',
+    nc: 'G90 G54 G43 H03 T03 M06\nS12000 M03 M07 F2100\nG01 X50.0 Y10.0 Z-2.0',
     svg: '<circle cx="30" cy="30" r="18" />'
   }
 ];
@@ -1531,9 +1491,7 @@ function parseGeometryExtended(raw, unitScale, zCut, feed, rpm) {
   const segments = [];
 
   // DXF 10/20/11/21 и ARC (10/20/40/50/51)
-  const dxfLines = txt.split(/
-?
-/).map(s => s.trim());
+  const dxfLines = txt.split(/\r?\n/).map(s => s.trim());
   const dxf = {};
   for (let i = 0; i < dxfLines.length - 1; i += 2) {
     const code = dxfLines[i];
@@ -1570,12 +1528,12 @@ function parseGeometryExtended(raw, unitScale, zCut, feed, rpm) {
   }
 
   // SVG <line>, <rect>, <circle>
-  for (const m of txt.matchAll(/<line[^>]*>/gi)) {
+  for (const m of txt.matchAll(/<line\b[^>]*>/gi)) {
     const tag = m[0];
-    const x1 = Number((tag.match(/x1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
-    const y1 = Number((tag.match(/y1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
-    const x2 = Number((tag.match(/x2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
-    const y2 = Number((tag.match(/y2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const x1 = Number((tag.match(/\bx1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const y1 = Number((tag.match(/\by1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const x2 = Number((tag.match(/\bx2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
+    const y2 = Number((tag.match(/\by2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]);
     if (![x1, y1, x2, y2].some(Number.isNaN)) {
       segments.push({
         type: 'cut',
@@ -1587,12 +1545,12 @@ function parseGeometryExtended(raw, unitScale, zCut, feed, rpm) {
     }
   }
 
-  for (const m of txt.matchAll(/<rect[^>]*>/gi)) {
+  for (const m of txt.matchAll(/<rect\b[^>]*>/gi)) {
     const tag = m[0];
-    const x = Number((tag.match(/x=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0) * scale;
-    const y = Number((tag.match(/y=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0) * scale;
-    const w = Number((tag.match(/width=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
-    const h = Number((tag.match(/height=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const x = Number((tag.match(/\bx=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0) * scale;
+    const y = Number((tag.match(/\by=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0) * scale;
+    const w = Number((tag.match(/\bwidth=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const h = Number((tag.match(/\bheight=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
     if (![x, y, w, h].some(Number.isNaN) && w > 0 && h > 0) {
       const pts = [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]];
       for (let i = 0; i < pts.length - 1; i++) {
@@ -1607,11 +1565,11 @@ function parseGeometryExtended(raw, unitScale, zCut, feed, rpm) {
     }
   }
 
-  for (const m of txt.matchAll(/<circle[^>]*>/gi)) {
+  for (const m of txt.matchAll(/<circle\b[^>]*>/gi)) {
     const tag = m[0];
-    const cx = Number((tag.match(/cx=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
-    const cy = Number((tag.match(/cy=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
-    const r = Number((tag.match(/r=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const cx = Number((tag.match(/\bcx=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const cy = Number((tag.match(/\bcy=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const r = Number((tag.match(/\br=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
     if (![cx, cy, r].some(Number.isNaN) && r > 0) {
       const steps = 16;
       for (let k = 0; k < steps; k++) {
@@ -1660,8 +1618,7 @@ function parseGeometryExtended(raw, unitScale, zCut, feed, rpm) {
   }
   gLines.push('G00 Z10.0', 'M09', 'M05');
 
-  return { segments, bounds, gcode: gLines.join('
-') };
+  return { segments, bounds, gcode: gLines.join('\n') };
 }
 
 function drawToolpathCanvas(canvas, segments, bounds) {
@@ -1804,9 +1761,7 @@ function parseAllContours(raw, unit, zCut, feed, rpm) {
   if (!txt) return { segments: [], bounds: null, stats: null, gcode: '' };
 
   const segments = [];
-  const dxfLines = txt.split(/
-?
-/).map(s => s.trim());
+  const dxfLines = txt.split(/\r?\n/).map(s => s.trim());
 
   // Множество двойки 10/20 и 11/21 в DXF
   let cur = {};
@@ -1846,24 +1801,24 @@ function parseAllContours(raw, unit, zCut, feed, rpm) {
   }
 
   // SVG <line>
-  for (const m of txt.matchAll(/<line[^>]*>/gi)) {
+  for (const m of txt.matchAll(/<line\b[^>]*>/gi)) {
     const t = m[0];
-    const x1 = Number((t.match(/x1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
-    const y1 = Number((t.match(/y1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
-    const x2 = Number((t.match(/x2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
-    const y2 = Number((t.match(/y2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const x1 = Number((t.match(/\bx1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const y1 = Number((t.match(/\by1=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const x2 = Number((t.match(/\bx2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const y2 = Number((t.match(/\by2=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
     if (![x1, y1, x2, y2].some(Number.isNaN)) {
       segments.push({ kind: 'cut', x1: +x1.toFixed(3), y1: +y1.toFixed(3), x2: +x2.toFixed(3), y2: +y2.toFixed(3) });
     }
   }
 
   // SVG <rect>
-  for (const m of txt.matchAll(/<rect[^>]*>/gi)) {
+  for (const m of txt.matchAll(/<rect\b[^>]*>/gi)) {
     const t = m[0];
-    const x = Number((t.match(/x=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0) * scale;
-    const y = Number((t.match(/y=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0) * scale;
-    const w = Number((t.match(/width=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
-    const h = Number((t.match(/height=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const x = Number((t.match(/\bx=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0) * scale;
+    const y = Number((t.match(/\by=["']?(-?d+(?:.d+)?)["']?/i) || [])[1] || 0) * scale;
+    const w = Number((t.match(/\bwidth=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const h = Number((t.match(/\bheight=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
     if (![x, y, w, h].some(Number.isNaN) && w > 0 && h > 0) {
       const pts = [[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]];
       for (let i = 0; i < pts.length - 1; i++) {
@@ -1879,11 +1834,11 @@ function parseAllContours(raw, unit, zCut, feed, rpm) {
   }
 
   // SVG <circle>
-  for (const m of txt.matchAll(/<circle[^>]*>/gi)) {
+  for (const m of txt.matchAll(/<circle\b[^>]*>/gi)) {
     const t = m[0];
-    const cx = Number((t.match(/cx=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
-    const cy = Number((t.match(/cy=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
-    const r = Number((t.match(/r=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const cx = Number((t.match(/\bcx=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const cy = Number((t.match(/\bcy=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
+    const r = Number((t.match(/\br=["']?(-?d+(?:.d+)?)["']?/i) || [])[1]) * scale;
     if (![cx, cy, r].some(Number.isNaN) && r > 0) {
       for (let k = 0; k < 20; k++) {
         const a0 = (2 * Math.PI * k) / 20;
@@ -1900,11 +1855,11 @@ function parseAllContours(raw, unit, zCut, feed, rpm) {
   }
 
   // SVG <polyline> / <polygon>
-  for (const m of txt.matchAll(/<(?:polyline|polygon)[^>]*points=["']([^"']+)["'][^>]*>/gi)) {
+  for (const m of txt.matchAll(/<(?:polyline|polygon)\b[^>]*\bpoints=["']([^"']+)["'][^>]*>/gi)) {
     const nums = m[1].trim().split(/[s,]+/).map(Number).filter(n => !Number.isNaN(n)).map(n => n * scale);
     const pts = [];
     for (let i = 0; i + 1 < nums.length; i += 2) pts.push([nums[i], nums[i + 1]]);
-    if (/<polygon/i.test(m[0]) && pts.length > 2) pts.push(pts[0]);
+    if (/<polygon\b/i.test(m[0]) && pts.length > 2) pts.push(pts[0]);
     for (let i = 0; i + 1 < pts.length; i++) {
       segments.push({
         kind: 'cut',
@@ -1978,8 +1933,7 @@ function parseAllContours(raw, unit, zCut, feed, rpm) {
   }
   gLines.push('G00 Z10.0', 'M09', 'M05');
 
-  return { segments, bounds, stats, gcode: gLines.join('
-') };
+  return { segments, bounds, stats, gcode: gLines.join('\n') };
 }
 
 function renderCanvasWithRapids(canvas, segments, bounds) {
@@ -2097,33 +2051,25 @@ const CLOUD_CNC_MODULES = [
     id: 'unified-3d-loader',
     label: 'unified-3d-loader (Mesh/Format Pipeline)',
     desc: 'Унифицирано извличане на координати и геометрия от различни входни формати преди обработка.',
-    sampleNc: 'G90 G54 G43 H08 T08 M06
-S10500 M03 M08 F2300
-G01 X64.0 Y18.0 Z-2.5'
+    sampleNc: 'G90 G54 G43 H08 T08 M06\nS10500 M03 M08 F2300\nG01 X64.0 Y18.0 Z-2.5'
   },
   {
     id: 'vue-3d-viewer',
     label: 'vue-3d-viewer (G-code & Toolpath View)',
     desc: 'Визуална инспекция на G-код движенията и контурите в браузъра.',
-    sampleNc: 'G90 G54 G43 H09 T09 M06
-S11500 M03 M08 F2600
-G01 X85.0 Y30.0 Z-3.0'
+    sampleNc: 'G90 G54 G43 H09 T09 M06\nS11500 M03 M08 F2600\nG01 X85.0 Y30.0 Z-3.0'
   },
   {
     id: 'core-controller',
     label: 'core + controller (Machine Orchestration)',
     desc: 'Координация между сървърно ядро, контролер и телеметрия/аларми на машината.',
-    sampleNc: 'G90 G54 G43 H10 T10 M06
-S8200 M03 M08 F1950
-G01 X52.0 Y12.0 Z-2.0'
+    sampleNc: 'G90 G54 G43 H10 T10 M06\nS8200 M03 M08 F1950\nG01 X52.0 Y12.0 Z-2.0'
   },
   {
     id: 'cura-wasm',
     label: 'cura-wasm / cura-engine (WASM Compute)',
     desc: 'Изпълнение на изчислителни модули за траектории и слоеве в уеб среда (WebAssembly).',
-    sampleNc: 'G90 G54 G43 H11 T11 M06
-S12500 M03 M08 F2800
-G01 X90.0 Y24.0 Z-1.8'
+    sampleNc: 'G90 G54 G43 H11 T11 M06\nS12500 M03 M08 F2800\nG01 X90.0 Y24.0 Z-1.8'
   }
 ];
 
@@ -2131,11 +2077,9 @@ function runCloudCncCheck() {
   const idx = Number((document.getElementById('cloudcnc-mod-sel') || {}).value || 0);
   const mod = CLOUD_CNC_MODULES[idx] || CLOUD_CNC_MODULES[0];
   const ncRaw = ((document.getElementById('dt-nc') || {}).value || '').trim();
-  const lines = ncRaw ? ncRaw.split(/
-?
-/).filter(Boolean) : [];
-  const moves = lines.filter(l => /(G0?0|G0?1|G0?2|G0?3)/i.test(l)).length;
-  const hasEnd = /(M02|M30)/i.test(ncRaw);
+  const lines = ncRaw ? ncRaw.split(/\r?\n/).filter(Boolean) : [];
+  const moves = lines.filter(l => /\b(G0?0|G0?1|G0?2|G0?3)\b/i.test(l)).length;
+  const hasEnd = /\b(M02|M30)\b/i.test(ncRaw);
 
   return {
     mod,
@@ -2225,17 +2169,15 @@ function getTelemetrySnapshot() {
   const driftUm = Number((deltaT * 1.45 + (trq / 100) * 6.5).toFixed(1));
   const chatterPct = Math.min(99, Math.max(1, Math.round(((sh / 100) * 0.45 + (wear / 100) * 0.25 + Math.min(1, Math.max(0, (rpm - 3000) / 15000)) * 0.15 + Math.min(1, Math.max(0, trq / 120)) * 0.15) * 100)));
   const aePct = Math.min(99, Math.max(1, Math.round(((wear / 100) * 0.45 + (sh / 100) * 0.3 + (trq / 120) * 0.15 + (vis / 100) * 0.1) * 100)));
-  const hasRotary = /([ABC]|G68.2|TCPC|TRAORI)/i.test(nc);
+  const hasRotary = /\b([ABC]|G68.2|TCPC|TRAORI)\b/i.test(nc);
   const rotaryPct = Math.min(99, Math.max(1, Math.round(((chatterPct / 100) * 0.4 + (trq / 120) * 0.35 + Math.min(1, Math.max(0, rpm / 18000)) * 0.25) * 100 * (hasRotary ? 1.12 : 1.0))));
   const risk = Math.min(0.99, Math.max(0.01, Number(((wear / 100) * 0.36 + (chatterPct / 100) * 0.26 + (aePct / 100) * 0.16 + (rotaryPct / 100) * 0.1 + Math.min(1, deltaT / 25) * 0.12).toFixed(3))));
   const health = Math.max(0, Math.round((1 - risk) * 100));
 
-  const lines = nc ? nc.split(/
-?
-/).map(s => s.trim()).filter(Boolean) : [];
-  const activeMove = lines.find(l => /(G0?0|G0?1|G0?2|G0?3)/i.test(l)) || lines[lines.length - 1] || 'Няма активен G-код ред';
-  const fMatch = nc.match(/F(d+(?:.d+)?)/i);
-  const sMatch = nc.match(/S(d+(?:.d+)?)/i);
+  const lines = nc ? nc.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : [];
+  const activeMove = lines.find(l => /\b(G0?0|G0?1|G0?2|G0?3)\b/i.test(l)) || lines[lines.length - 1] || 'Няма активен G-код ред';
+  const fMatch = nc.match(/\bF(\d+(?:\.\d+)?)/i);
+  const sMatch = nc.match(/\bS(\d+(?:\.\d+)?)/i);
 
   return {
     rpm, trq, air, prc, wear, sh, vis,
@@ -2244,8 +2186,8 @@ function getTelemetrySnapshot() {
     activeMove,
     feedNc: fMatch ? Number(fMatch[1]) : null,
     rpmNc: sMatch ? Number(sMatch[1]) : rpm,
-    hasG43: /G43/i.test(nc),
-    hasEnd: /(M02|M30)/i.test(nc)
+    hasG43: /\bG43\b/i.test(nc),
+    hasEnd: /\b(M02|M30)\b/i.test(nc)
   };
 }
 
@@ -2391,8 +2333,7 @@ function mountFullDiagnostics() {
       ...rep.findings.map(f => '[' + f.sev + '] ' + f.msg),
       '--- TIMELINE EVENTS ---',
       ...(rep.timelineEvents.length ? rep.timelineEvents.map((e, i) => '#' + (i + 1) + ' [' + e.ts + '] ' + e.kind + ': ' + e.note) : ['None'])
-    ].join('
-');
+    ].join('\n');
     downloadFile('cnc-full-diagnostics.txt', txt, 'text/plain;charset=utf-8');
   });
 
@@ -2527,12 +2468,12 @@ function analyzeCyclesAndGCodes(nc) {
   const safeNc = typeof nc === 'string' ? nc : '';
   const lines = safeNc ? safeNc.split(/\r?\n/).map(s => s.trim()).filter(Boolean) : [];
   const cycles = [];
-  const gCycleMatches = safeNc.match(/G(80|81|82|83|84|85|86|87|88|89|73|74|76|214|386)/gi) || [];
-  const hCycleMatches = safeNc.match(/CYCL(?:E)?s*(?:DEFs*)?d+(?:.d+)?/gi) || [];
+  const gCycleMatches = safeNc.match(/\bG(80|81|82|83|84|85|86|87|88|89|73|74|76|214|386)\b/gi) || [];
+  const hCycleMatches = safeNc.match(/\bCYCL(?:E)?s*(?:DEFs*)?d+(?:.d+)?\b/gi) || [];
 
   for (const raw of [...gCycleMatches, ...hCycleMatches]) {
-    const up = raw.toUpperCase().replace(/s+/g, ' ').trim();
-    const numMatch = up.match(/(d+)(?:.d+)?$/);
+    const up = raw.toUpperCase().replace(/\s+/g, ' ').trim();
+    const numMatch = up.match(/(\d+)(?:\.\d+)?$/);
     if (up.startsWith('CYCL') && numMatch) {
       cycles.push('CYCLE ' + numMatch[1]);
     } else {
@@ -2540,22 +2481,22 @@ function analyzeCyclesAndGCodes(nc) {
     }
   }
 
-  const mCodes = [...new Set((safeNc.match(/M0?d+/gi) || []).map(x => 'M' + Number(x.slice(1))))];
+  const mCodes = [...new Set((safeNc.match(/\bM0?d+\b/gi) || []).map(x => 'M' + Number(x.slice(1))))];
   const uniqueCycles = [...new Set(cycles)];
   const modalGCycles = uniqueCycles.filter(c => /^G(81|82|83|84|85|86|87|88|89|73|74|76)$/.test(c));
   const nonModalOrHeidenhainCycles = uniqueCycles.filter(c => c !== 'G80' && !modalGCycles.includes(c));
   const activeCanned = [...modalGCycles, ...nonModalOrHeidenhainCycles];
 
-  const hasG43 = /G43/i.test(safeNc);
-  const hasComp = /(G41|G42)/i.test(safeNc);
-  const hasCancelComp = /G40/i.test(safeNc);
-  const hasWcs = /G5[4-9]/i.test(safeNc);
-  const hasEnd = /(M0?2|M30)/i.test(safeNc);
-  const hasCycleCancel = /G80/i.test(safeNc);
-  const returnPlanes = [...new Set((safeNc.match(/(G98|G99)/gi) || []).map(x => x.toUpperCase()))];
-  const heidenhainDefs = [...new Set((safeNc.match(/(GLOBAL DEF|PATTERN DEF|CYCL(?:E)?s+DEF)/gi) || []).map(x => x.toUpperCase().replace(/s+/g, ' ')))];
-  const hasQ = /Q[-+]?d+(?:.d+)?/i.test(safeNc);
-  const hasP = /Pd+(?:.d+)?/i.test(safeNc);
+  const hasG43 = /\bG43\b/i.test(safeNc);
+  const hasComp = /\b(G41|G42)\b/i.test(safeNc);
+  const hasCancelComp = /\bG40\b/i.test(safeNc);
+  const hasWcs = /\bG5[4-9]\b/i.test(safeNc);
+  const hasEnd = /\b(M0?2|M30)\b/i.test(safeNc);
+  const hasCycleCancel = /\bG80\b/i.test(safeNc);
+  const returnPlanes = [...new Set((safeNc.match(/\b(G98|G99)\b/gi) || []).map(x => x.toUpperCase()))];
+  const heidenhainDefs = [...new Set((safeNc.match(/\b(GLOBAL DEF|PATTERN DEF|CYCL(?:E)?s+DEF)\b/gi) || []).map(x => x.toUpperCase().replace(/\s+/g, ' ')))];
+  const hasQ = /\bQ[-+]?d+(?:.d+)?/i.test(safeNc);
+  const hasP = /\bPd+(?:.d+)?/i.test(safeNc);
 
   const details = activeCanned
     .filter(c => CYCLE_SPECS[c])
@@ -2565,7 +2506,7 @@ function analyzeCyclesAndGCodes(nc) {
   if (modalGCycles.length && !hasCycleCancel) {
     notes.push('Открит модален G-код цикъл (' + modalGCycles.join(', ') + '), но липсва G80 за отмяната му.');
   }
-  if (hasCycleCancel && !/(?:G0?0s+Z|G28|G30|G53|M140)/i.test(safeNc)) {
+  if (hasCycleCancel && !/\b(?:G0?0s+Z|G28|G30|G53|M140)\b/i.test(safeNc)) {
     notes.push('При G80 проверете дали има безопасно оттегляне/издигане по Z.');
   }
   if ((uniqueCycles.includes('G83') || uniqueCycles.includes('G73') || uniqueCycles.includes('G76')) && !hasQ) {
@@ -2608,13 +2549,13 @@ function analyzeCyclesAndGCodes(nc) {
 
 function analyzeFiveAxisOrientation(nc) {
   const safeNc = typeof nc === 'string' ? nc : '';
-  const rotaryAxes = [...new Set((safeNc.match(/[ABC](?=[-+]?d)/gi) || []).map(x => x.toUpperCase()))];
-  const orientCmds = [...new Set((safeNc.match(/(G68.2|G54.4|TRAORI|TCPC|CYCLE800|ORIVECT|ORIAXES|ORICURVE|M128|M129|M114|M115|M140|CYCL(?:E)?s*(?:DEFs*)?19(?:.d+)?)/gi) || []).map(x => {
-    const up = x.toUpperCase().replace(/s+/g, ' ').trim();
+  const rotaryAxes = [...new Set((safeNc.match(/\b[ABC](?=[-+]?d)/gi) || []).map(x => x.toUpperCase()))];
+  const orientCmds = [...new Set((safeNc.match(/\b(G68.2|G54.4|TRAORI|TCPC|CYCLE800|ORIVECT|ORIAXES|ORICURVE|M128|M129|M114|M115|M140|CYCL(?:E)?s*(?:DEFs*)?19(?:.d+)?)\b/gi) || []).map(x => {
+    const up = x.toUpperCase().replace(/\s+/g, ' ').trim();
     return up.startsWith('CYCL') ? 'CYCLE 19' : up;
   }))];
-  const hasG00 = /G0?0/i.test(safeNc);
-  const hasRetract = /(G28|G30|G53|SUPA|Zs*+?100|Zs*+?200|RET|M140)/i.test(safeNc);
+  const hasG00 = /\bG0?0\b/i.test(safeNc);
+  const hasRetract = /\b(G28|G30|G53|SUPA|Z\s*\+?100|Z\s*\+?200|RET|M140)\b/i.test(safeNc);
 
   const warnings = [];
   if ((rotaryAxes.length > 0 || orientCmds.length > 0) && hasG00 && !hasRetract) {
@@ -2638,7 +2579,7 @@ function analyzeCamStrategy(strategy, nc) {
   const trq = numVal('dt-trq', 45);
   const wear = numVal('dt-wear', 80);
   const sh = numVal('dt-sh', 55);
-  const fMatch = safeNc.match(/F(d+(?:.d+)?)/i);
+  const fMatch = safeNc.match(/\bF(\d+(?:\.\d+)?)/i);
   const feed = fMatch ? Number(fMatch[1]) : null;
 
   let advice = '';
@@ -2727,24 +2668,24 @@ function parsePointsFromNc(nc) {
     const line = raw.replace(/(.*?)|;.*$/g, '').trim();
     if (!line) continue;
 
-    if (/G91/i.test(line)) incremental = true;
-    else if (/G90/i.test(line)) incremental = false;
+    if (/\bG91\b/i.test(line)) incremental = true;
+    else if (/\bG90\b/i.test(line)) incremental = false;
 
-    if (/G20/i.test(line)) inchMode = true;
-    else if (/G21/i.test(line)) inchMode = false;
+    if (/\bG20\b/i.test(line)) inchMode = true;
+    else if (/\bG21\b/i.test(line)) inchMode = false;
 
-    if (/G0?0/i.test(line)) motionMode = 'G00';
-    else if (/G0?1/i.test(line)) motionMode = 'G01';
-    else if (/G0?2/i.test(line)) motionMode = 'G02';
-    else if (/G0?3/i.test(line)) motionMode = 'G03';
+    if (/\bG0?0\b/i.test(line)) motionMode = 'G00';
+    else if (/\bG0?1\b/i.test(line)) motionMode = 'G01';
+    else if (/\bG0?2\b/i.test(line)) motionMode = 'G02';
+    else if (/\bG0?3\b/i.test(line)) motionMode = 'G03';
 
     const scaleFactor = inchMode ? 25.4 : 1;
-    const xm = line.match(/X([-+]?d+(?:.d+)?)/i);
-    const ym = line.match(/Y([-+]?d+(?:.d+)?)/i);
-    const zm = line.match(/Z([-+]?d+(?:.d+)?)/i);
-    const im = line.match(/I([-+]?d+(?:.d+)?)/i);
-    const jm = line.match(/J([-+]?d+(?:.d+)?)/i);
-    const rm = line.match(/R([-+]?d+(?:.d+)?)/i);
+    const xm = line.match(/\bX([-+]?d+(?:.d+)?)/i);
+    const ym = line.match(/\bY([-+]?d+(?:.d+)?)/i);
+    const zm = line.match(/\bZ([-+]?d+(?:.d+)?)/i);
+    const im = line.match(/\bI([-+]?d+(?:.d+)?)/i);
+    const jm = line.match(/\bJ([-+]?d+(?:.d+)?)/i);
+    const rm = line.match(/\bR([-+]?d+(?:.d+)?)/i);
 
     if (xm || ym || zm) {
       const prevX = cx;
@@ -2833,9 +2774,7 @@ function getNcText() {
   const ta = document.querySelector('textarea');
   return ta && typeof ta.value === 'string' && ta.value.trim()
     ? ta.value
-    : 'G90 G54 T04 M06
-S8000 M03 M08 F2200
-X45.0 Y-12.0 Z-5.0';
+    : 'G90 G54 T04 M06\nS8000 M03 M08 F2200\nX45.0 Y-12.0 Z-5.0';
 }
 
 function findTopNavBar() {
@@ -2967,7 +2906,7 @@ function mountUnifiedWorkbench() {
         '<span style="color:#cbd5e1;">' + escapeHtml(cfg.tip) + '</span>';
     }
 
-    const foundM = [...new Set((nc.match(/M0?d+/gi) || []).map(x => 'M' + String(Number(x.slice(1))).padStart(2, '0')))];
+    const foundM = [...new Set((nc.match(/\bM0?d+\b/gi) || []).map(x => 'M' + String(Number(x.slice(1))).padStart(2, '0')))];
     const detEl = document.getElementById('cnc-detected-mcodes');
     if (detEl) {
       detEl.textContent = foundM.length

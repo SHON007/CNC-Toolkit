@@ -4,7 +4,8 @@ def keystoreProps = new Properties()
 def keystorePropsFile = rootProject.file('keystore.properties')
 if (keystorePropsFile.exists()) { keystorePropsFile.withInputStream { keystoreProps.load(it) } }
 android{namespace 'bg.cnctoolkit';compileSdk 34
-defaultConfig{applicationId "bg.cnctoolkit";minSdk 26;targetSdk 34;versionCode 1;versionName "1.0"}
-signingConfigs{release{storeFile file(keystoreProps.getProperty('storeFile', 'cnc.keystore'));storePassword keystoreProps.getProperty('storePassword', System.getenv('CNC_KEYSTORE_PASSWORD') ?: '');keyAlias keystoreProps.getProperty('keyAlias', 'cnc');keyPassword keystoreProps.getProperty('keyPassword', System.getenv('CNC_KEY_PASSWORD') ?: '')}}
+defaultConfig{applicationId "bg.cnctoolkit";minSdk 26;targetSdk 34;versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger());versionName "1.0"}
+signingConfigs{debug{if(file('cnc.keystore').exists()){storeFile file('cnc.keystore');storePassword System.getenv('CNC_KEYSTORE_PASSWORD') ?: '';keyAlias 'cnc';keyPassword System.getenv('CNC_KEYSTORE_PASSWORD') ?: ''}}
+release{storeFile file(keystoreProps.getProperty('storeFile', 'cnc.keystore'));storePassword keystoreProps.getProperty('storePassword', System.getenv('CNC_KEYSTORE_PASSWORD') ?: '');keyAlias keystoreProps.getProperty('keyAlias', 'cnc');keyPassword keystoreProps.getProperty('keyPassword', System.getenv('CNC_KEY_PASSWORD') ?: '')}}
 buildTypes{release{minifyEnabled false}}
 compileOptions{sourceCompatibility JavaVersion.VERSION_17;targetCompatibility JavaVersion.VERSION_17}}

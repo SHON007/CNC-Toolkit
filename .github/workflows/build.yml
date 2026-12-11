@@ -11,7 +11,16 @@ jobs:
         with: {distribution: temurin, java-version: 17}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: "8.7"}
+      - name: Check JavaScript syntax
+        run: python3 .github/check_js.py
+      - name: Restore signing key
+        env:
+          KS: ${{ secrets.CNC_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > app/cnc.keystore; else echo "::error::Missing secret CNC_KEYSTORE_B64"; exit 1; fi
       - run: gradle assembleDebug
+        env:
+          CNC_KEYSTORE_PASSWORD: ${{ secrets.CNC_KEYSTORE_PASSWORD }}
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
