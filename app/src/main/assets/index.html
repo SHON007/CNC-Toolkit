@@ -4997,4 +4997,155 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<div id="cnc-hh-m-codes-v6" style="display:none;margin:10px 0;padding:10px;border-radius:10px;background:#111827;color:#f9fafb;border:1px solid rgba(255,255,255,.16);">
+  <div style="font-weight:700;font-size:14px;margin-bottom:6px;">Heidenhain M-кодове (примери)</div>
+  <div style="font-size:12px;line-height:1.55;color:#cbd5e1;">
+    <div><b>M0</b> — Програмен стоп</div>
+    <div><b>M1</b> — Условен стоп</div>
+    <div><b>M2 / M30</b> — Край на програмата</div>
+    <div><b>M3 / M4</b> — Шпиндел ВКЛ (по / обратно на часовниковата стрелка)</div>
+    <div><b>M5</b> — Шпиндел СТОП</div>
+    <div><b>M6</b> — Смяна на инструмент</div>
+    <div><b>M8 / M9</b> — Охлаждане ВКЛ / ИЗКЛ</div>
+    <div><b>M13 / M14</b> — Шпиндел + охлаждане ВКЛ</div>
+    <div><b>M91 / M92</b> — Координати по машинна нула / позиция за смяна на инструмент</div>
+    <div><b>M99</b> — Извикване на цикъл в текущия блок</div>
+    <div><b>M126 / M127</b> — Най-къс път на ротационни оси / отмяна</div>
+    <div><b>M128 / M129</b> — Поддържане на върха при накланяне (TCPM) / отмяна</div>
+    <div><b>M140</b> — Извеждане на инструмента по инструменталната ос</div>
+  </div>
+</div>
+<script>
+(function(){
+  if (window.__cncCleanSuiteV6) return;
+  window.__cncCleanSuiteV6 = true;
+
+  function findUsbBtn() {
+    return document.getElementById('usb-btn') ||
+      document.getElementById('cnc-usb-fab') ||
+      Array.from(document.querySelectorAll('button,a,div')).find(
+        el => el.children.length === 0 && /^usb$/i.test((el.textContent || '').trim())
+      ) || null;
+  }
+
+  function applyFloatStyle(el, rightPx, bottomPx, bg, fg, size) {
+    if (!el) return;
+    el.style.position = 'fixed';
+    el.style.right = rightPx + 'px';
+    el.style.bottom = bottomPx + 'px';
+    el.style.width = size + 'px';
+    el.style.height = size + 'px';
+    el.style.borderRadius = '50%';
+    el.style.zIndex = '10004';
+    el.style.background = bg;
+    el.style.color = fg;
+    el.style.fontWeight = '700';
+    el.style.boxShadow = '0 4px 14px rgba(0,0,0,.45)';
+    el.style.touchAction = 'none';
+  }
+
+  function makeDraggable(el, holdMs, onHold) {
+    if (!el || el.dataset.cncDragV6) return;
+    el.dataset.cncDragV6 = '1';
+    let sx = 0, sy = 0, sr = 14, sb = 20, moved = false, timer = null;
+
+    el.addEventListener('pointerdown', (e) => {
+      moved = false;
+      sx = e.clientX;
+      sy = e.clientY;
+      sr = parseFloat(el.style.right) || 14;
+      sb = parseFloat(el.style.bottom) || 20;
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (!moved && typeof onHold === 'function') onHold();
+      }, holdMs || 500);
+    });
+
+    el.addEventListener('pointermove', (e) => {
+      const dx = e.clientX - sx;
+      const dy = e.clientY - sy;
+      if (Math.hypot(dx, dy) > 8) {
+        moved = true;
+        clearTimeout(timer);
+        const maxR = Math.max(4, window.innerWidth - 56);
+        const maxB = Math.max(12, window.innerHeight - 56);
+        el.style.right = Math.max(4, Math.min(maxR, sr - dx)) + 'px';
+        el.style.bottom = Math.max(12, Math.min(maxB, sb - dy)) + 'px';
+      }
+    });
+
+    const finish = (e) => {
+      clearTimeout(timer);
+      if (moved) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+    el.addEventListener('pointerup', finish, true);
+    el.addEventListener('pointercancel', finish, true);
+  }
+
+  function setDocked(docked) {
+    const camFab = document.getElementById('cnc-cam-fab');
+    const usbBtn = findUsbBtn();
+    const qrFab = document.getElementById('cnc-qr-toggle');
+    const voiceFab = document.getElementById('cnc-voice-fab');
+    const qrDrawer = document.getElementById('cnc-qr-drawer');
+    const edgeTab = document.getElementById('cnc-edge-tab');
+
+    [camFab, usbBtn, qrFab, voiceFab].forEach(el => {
+      if (!el) return;
+      if (docked) {
+        el.dataset.prevDisplay = el.style.display || '';
+        el.style.display = 'none';
+      } else {
+        el.style.display = (el.dataset.prevDisplay && el.dataset.prevDisplay !== 'none') ? el.dataset.prevDisplay : 'block';
+      }
+    });
+    if (docked && qrDrawer) qrDrawer.style.display = 'none';
+    if (edgeTab) edgeTab.style.display = docked ? 'flex' : 'none';
+  }
+
+  function syncAll() {
+    const camFab = document.getElementById('cnc-cam-fab');
+    const usbBtn = findUsbBtn();
+    const qrFab = document.getElementById('cnc-qr-toggle');
+    const voiceFab = document.getElementById('cnc-voice-fab');
+    const qrDrawer = document.getElementById('cnc-qr-drawer');
+    const edgeTab = document.getElementById('cnc-edge-tab');
+
+    applyFloatStyle(camFab, 14, 20, '#f59e0b', '#111827', 52);
+    applyFloatStyle(usbBtn, 14, 82, '#1e293b', '#f8fafc', 50);
+    applyFloatStyle(qrFab, 14, 144, '#2563eb', '#ffffff', 48);
+    applyFloatStyle(voiceFab, 14, 202, '#10b981', '#111827', 48);
+
+    if (qrDrawer) {
+      qrDrawer.style.right = '68px';
+      qrDrawer.style.bottom = '144px';
+      qrDrawer.style.zIndex = '10005';
+    }
+
+    [camFab, usbBtn, qrFab, voiceFab].forEach(btn => makeDraggable(btn, 500, () => setDocked(true)));
+
+    if (edgeTab && !edgeTab.dataset.cncEdgeV6) {
+      edgeTab.dataset.cncEdgeV6 = '1';
+      edgeTab.addEventListener('click', () => setDocked(false));
+      edgeTab.addEventListener('touchstart', () => setDocked(false), { passive: true });
+    }
+
+    const box = document.getElementById('cnc-hh-m-codes-v6');
+    if (box) {
+      const active = document.querySelector('.tab.active, [aria-selected="true"], .active');
+      const isM = active && /m-?code/i.test(active.textContent || '');
+      box.style.display = isM ? 'block' : 'none';
+    }
+  }
+
+  document.addEventListener('click', () => setTimeout(syncAll, 40), true);
+  new MutationObserver(syncAll).observe(document.body, { childList: true, subtree: true });
+  syncAll();
+})();
+</script>
+
 </body></html>
