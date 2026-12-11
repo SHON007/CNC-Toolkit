@@ -5148,4 +5148,96 @@ setInterval(()=>{const c=document.getElementById('cnc-sidemenu-calc-btn');if(c)c
 })();
 </script>
 
+
+<script>
+(function(){
+  if (window.__cncOfflineAiPipelineV1) return;
+  window.__cncOfflineAiPipelineV1 = true;
+
+  window.cncAlarmPipelineConfig = {
+    stages: {
+      bronze: { label: "Сурови аларми / импорт", storageKey: "cnc_alarms_bronze_v1" },
+      silver: { label: "Нормализирани аларми", storageKey: "cnc_alarms_silver_v1" },
+      gold: { label: "Индексирани решения (AI база)", storageKey: "cnc_alarms_gold_v1" }
+    },
+    normalizeAlarm: function(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const code = String(raw.code || raw.number || "").trim();
+      const text = String(raw.text || raw.message || "").trim();
+      const solution = String(raw.solution || raw.fix || "").trim();
+      if (!code && !text) return null;
+      return {
+        code: code || "N/A",
+        text: text,
+        solution: solution || "Провери документацията и сензорите на машината.",
+        source: String(raw.source || "learned_loop"),
+        updatedAt: Date.now()
+      };
+    }
+  };
+
+  function getLearnedCases() {
+    try {
+      const key = window.cncAlarmPipelineConfig.stages.gold.storageKey;
+      const data = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(data) ? data : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  window.cncLearnAlarmCase = function(code, text, solution) {
+    const item = window.cncAlarmPipelineConfig.normalizeAlarm({
+      code: code,
+      text: text,
+      solution: solution,
+      source: "learned_loop"
+    });
+    if (!item) return false;
+    try {
+      const key = window.cncAlarmPipelineConfig.stages.gold.storageKey;
+      const current = getLearnedCases().filter(
+        x => !(x.code === item.code && x.text === item.text)
+      );
+      current.unshift(item);
+      localStorage.setItem(key, JSON.stringify(current.slice(0, 500)));
+      return true;
+    } catch (err) {
+      console.warn("cncLearnAlarmCase error:", err);
+      return false;
+    }
+  };
+
+  const saveBtn = document.getElementById("asave");
+  if (saveBtn && !saveBtn.dataset.cncPipelineBound) {
+    saveBtn.dataset.cncPipelineBound = "1";
+    saveBtn.addEventListener("click", () => {
+      const raw = (document.getElementById("an")?.value || "").trim();
+      if (!raw) return;
+      const parts = raw.split(/[:;|]/).map(x => x.trim()).filter(Boolean);
+      const code = parts[0] || "ALARM";
+      const text = parts.slice(1).join(" ") || raw;
+      const sol = parts.length > 2 ? parts[parts.length - 1] : "Запазено решение от оператора за този код/текст.";
+      window.cncLearnAlarmCase(code, text, sol);
+    });
+  }
+
+  if (typeof window.runOfflineAiDiagnosis === "function" && !window.runOfflineAiDiagnosis.__cncPipelineWrapped) {
+    const orig = window.runOfflineAiDiagnosis;
+    const wrapped = function(query, kb) {
+      const learned = getLearnedCases().map(item => ({
+        code: item.code,
+        title: item.text || item.code,
+        cause: "Научен случай (" + item.source + ")",
+        fix: item.solution
+      }));
+      const combined = Array.isArray(kb) ? learned.concat(kb) : learned;
+      return orig.call(this, query, combined);
+    };
+    wrapped.__cncPipelineWrapped = true;
+    window.runOfflineAiDiagnosis = wrapped;
+  }
+})();
+</script>
+
 </body></html>
