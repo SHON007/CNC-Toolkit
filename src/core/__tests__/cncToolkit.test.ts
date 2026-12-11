@@ -307,18 +307,8 @@ console.log('Next suite check passed.');
   console.log("Review R5 final invariants checks passed.");
 })();
 
-const __hMat = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hMat.includes("cnc-mat-preset-select")) throw new Error("Missing material presets"); console.log("Material presets check passed.");
-
-const __hTool = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hTool.includes("cnc-tool-preset-select")) throw new Error("Missing tool presets"); console.log("Tool presets & catalog check passed.");
-
-const __hTh = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hTh.includes("cnc-thread-pitch-inp") || !__hTh.includes("cnc-thread-cycle-out")) throw new Error("Missing thread/cycle helper"); console.log("Thread & cycle helper check passed.");
-
+// CNC_EXT_GROUP_CHECKED: consolidated extension assertions
+const __hExt = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+["cnc-mat-preset-select","cnc-tool-preset-select","cnc-thread-pitch-inp","cnc-thread-cycle-out","cnc-ap-depth-inp","ti_6al4v","face_50_5z","cnc-lathe-gm-guard-box","CNC_GM_ALARMS","cnc-export-setup-sheet-btn","cnc-setup-sheet.json","__cncCalcFeedFromDia","__cncRefreshAllHelpers","__cncApplyFieldHints"].forEach((k) => { if (!__hExt.includes(k)) throw new Error("Missing extension token: " + k); });
+console.log("Consolidated CNC extensions check passed.");
 const __hRec = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hRec.includes("__cncCalcFeedFromDia")) throw new Error("Missing RPM-linked feed calculation"); console.log("Recommendations check passed.");
-
-const __hAll = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hAll.includes("cnc-ap-depth-inp") || !__hAll.includes("ti_6al4v") || !__hAll.includes("face_50_5z")) throw new Error("Missing full CNC extensions"); console.log("Full CNC extensions check passed.");
-
-const __hLgm = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hLgm.includes("cnc-lathe-gm-guard-box") || !__hLgm.includes("CNC_GM_ALARMS")) throw new Error("Missing Lathe/GM/Guard helper"); console.log("Lathe, G/M & Guard helper check passed.");
-
-const __hSs = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hSs.includes("cnc-export-setup-sheet-btn") || !__hSs.includes("cnc-setup-sheet.json")) throw new Error("Missing Setup Sheet export"); console.log("Setup Sheet JSON export check passed.");
-
-const __hR8 = require("node:fs").readFileSync(require("node:path").resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8"); if (!__hR8.includes("__cncRefreshAllHelpers") || !__hR8.includes("__cncApplyFieldHints")) throw new Error("Missing R8 polish helpers"); console.log("R8 polish & hints check passed.");
