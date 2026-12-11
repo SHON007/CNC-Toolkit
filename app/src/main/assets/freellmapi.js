@@ -134,3 +134,113 @@ window.cncOfflineFallback = function(promptText, reason) {
     }).catch(() => {});
   }
 })();
+
+
+window.CNC_LEARNED_STORAGE_KEY = 'cnc_offline_learned_db_v1';
+
+window.cncGetLearnedCases = function() {
+  try {
+    const raw = localStorage.getItem(window.CNC_LEARNED_STORAGE_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) {
+    return [];
+  }
+};
+
+window.cncLearnCase = function(queryText, causeText, fixText) {
+  const q = String(queryText || '').trim();
+  const fix = String(fixText || '').trim();
+  if (!q && !fix) return null;
+  const tokens = [...new Set((q.toLowerCase().match(/[a-zа-я0-9_-]{3,}/gi) || []).slice(0, 12))];
+  const codes = [...new Set((q.toUpperCase().match(/\b[A-Z]{1,3}[-_]?\d{2,6}\b/g) || []))];
+  const list = window.cncGetLearnedCases();
+  const idx = list.findIndex(item => item.query && item.query.toLowerCase() === q.toLowerCase());
+  const now = new Date().toISOString();
+  if (idx >= 0) {
+    list[idx].count = (list[idx].count || 1) + 1;
+    if (causeText) list[idx].cause = String(causeText).trim();
+    if (fix) list[idx].fix = fix;
+    list[idx].tokens = [...new Set([...(list[idx].tokens || []), ...tokens])];
+    list[idx].codes = [...new Set([...(list[idx].codes || []), ...codes])];
+    list[idx].updatedAt = now;
+  } else {
+    list.unshift({
+      id: 'learn_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      query: q,
+      cause: String(causeText || 'Локално наблюдаван случай при офлайн работа.').trim(),
+      fix: fix || 'Провери параметрите, алармите и връзките на машината.',
+      tokens,
+      codes,
+      count: 1,
+      updatedAt: now
+    });
+  }
+  const trimmed = list.slice(0, 200);
+  try { localStorage.setItem(window.CNC_LEARNED_STORAGE_KEY, JSON.stringify(trimmed)); } catch (e) {}
+  return trimmed[0] || null;
+};
+
+window.cncSelfLearningAnalyze = function(promptText) {
+  const txt = String(promptText || '').trim();
+  const lower = txt.toLowerCase();
+  const qTokens = (lower.match(/[a-zа-я0-9_-]{3,}/gi) || []);
+  const qCodes = (txt.toUpperCase().match(/\b[A-Z]{1,3}[-_]?\d{2,6}\b/g) || []);
+  const learned = window.cncGetLearnedCases();
+
+  let best = null;
+  let bestScore = 0;
+  for (const item of learned) {
+    let score = 0;
+    for (const c of (item.codes || [])) {
+      if (qCodes.includes(c)) score += 10;
+    }
+    for (const tk of (item.tokens || [])) {
+      if (qTokens.includes(tk)) score += 2;
+    }
+    score += Math.min(5, (item.count || 1) - 1);
+    if (score > bestScore) {
+      bestScore = score;
+      best = item;
+    }
+  }
+
+  if (best && bestScore >= 2) {
+    best.count = (best.count || 1) + 1;
+    best.updatedAt = new Date().toISOString();
+    try { localStorage.setItem(window.CNC_LEARNED_STORAGE_KEY, JSON.stringify(learned.slice(0, 200))); } catch (e) {}
+    return {
+      learnedMatch: true,
+      score: bestScore,
+      title: 'Самообучен офлайн модел (повторения: ' + best.count + ')',
+      cause: best.cause,
+      fix: best.fix
+    };
+  }
+
+  if (txt.length >= 6) {
+    window.cncLearnCase(
+      txt,
+      'Нов офлайн случай — записан в локалната памет за самообучение.',
+      'Провери активните аларми, нулите (G54-G59), оборотите/подаванията и добави потвърденото решение.'
+    );
+  }
+  return null;
+};
+
+const __prevOfflineFallback = window.cncOfflineFallback;
+window.cncOfflineFallback = function(promptText, reason) {
+  const learnedHit = typeof window.cncSelfLearningAnalyze === 'function' ? window.cncSelfLearningAnalyze(promptText) : null;
+  const base = typeof __prevOfflineFallback === 'function' ? __prevOfflineFallback(promptText, reason) : '';
+  if (learnedHit && learnedHit.learnedMatch) {
+    return [
+      '[Самообучаващ се офлайн AI]' + (reason ? ' (' + reason + ')' : ''),
+      learnedHit.title,
+      'Причина: ' + learnedHit.cause,
+      'Решение: ' + learnedHit.fix,
+      '',
+      base
+    ].filter(Boolean).join('\n').trim();
+  }
+  return (base + '\n[Самообучение: новият случай е записан в локалната база за бъдещи проверки.]').trim();
+};

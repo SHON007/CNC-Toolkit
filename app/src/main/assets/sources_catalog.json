@@ -608,5 +608,13 @@
       "topic": "sinumerik",
       "summary": "Unified CNC SDK and HTTP server supporting SIEMENS SINUMERIK"
     }
+  ],
+  "offline_artificial_intelligence_topic": [
+    {
+      "repo": "CorvusCodex/OfflineAI",
+      "url": "https://github.com/CorvusCodex/OfflineAI",
+      "topic": "offline-artificial-intelligence",
+      "summary": "Offline AI project in Python built using Mistral AI models"
+    }
   ]
 }
