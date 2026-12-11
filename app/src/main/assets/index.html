@@ -3615,68 +3615,28 @@ if (document.readyState === 'loading') {
 } else {
   setTimeout(mountSimAndIoExtensions, 220);
 }
-})();</script><script id="cnc-materializr-btn-ext">(function(){
+})();</script><script id="cnc-review-hardened-ext">(function(){
+if (window.__CNC_REVIEW_HARDENED_MOUNTED__) return;
+window.__CNC_REVIEW_HARDENED_MOUNTED__ = true;
+
 const MATERIALIZR_URL = 'https://github.com/materializr-cad/materializr';
+const ANYTHING_LLM_URL = 'https://github.com/Mintplex-Labs/anything-llm';
+const CALC_REPO_URL = 'https://github.com/lilu1626/cnc-machining-calculator';
 
-function mountMaterializrButton() {
-  if (document.getElementById('cnc-open-materializr-btn')) return;
+const DEV_STORAGE_KEY = 'cnc_toolkit_device_offline_v1';
+const RF_STORAGE_KEY = 'cnc_toolkit_rpm_feed_guard_v1';
+const ALLOWED_PROTOCOLS = new Set(['http', 'https', 'ws', 'wss', 'tcp']);
 
-  const host =
-    document.getElementById('cnc-sim-io-toolbar') ||
-    document.getElementById('cnc-set-body') ||
-    document.getElementById('cnc-settings-panel');
-
-  if (!host) return;
-
-  const btn = document.createElement('button');
-  btn.id = 'cnc-open-materializr-btn';
-  btn.type = 'button';
-  btn.textContent = 'Materializr CAD';
-  btn.title = MATERIALIZR_URL;
-  btn.style.cssText =
-    'padding:5px 10px;border-radius:6px;border:1px solid rgba(251,191,36,0.55);background:rgba(251,191,36,0.16);color:#fde68a;font-weight:600;cursor:pointer;';
-
-  btn.addEventListener('click', () => {
-    try {
-      const win = window.open(MATERIALIZR_URL, '_blank', 'noopener,noreferrer');
-      if (win) {
-        win.opener = null;
-        return;
-      }
-    } catch (_) {}
-
-    const a = document.createElement('a');
-    a.href = MATERIALIZR_URL;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
-    document.body.appendChild(a);
-    a.click();
-    setTimeout(() => {
-      if (a.parentElement) a.parentElement.removeChild(a);
-    }, 150);
-  });
-
-  host.appendChild(btn);
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => setTimeout(mountMaterializrButton, 260));
-} else {
-  setTimeout(mountMaterializrButton, 260);
-}
-})();</script><script id="cnc-sidemenu-device-offline-ext">(function(){
-const STORAGE_KEY = 'cnc_toolkit_device_offline_v1';
-
-const DEFAULT_STATE = {
+const DEFAULT_DEV_STATE = {
   drawerOpen: false,
   btEnabled: true,
   wifiEnabled: true,
   btSelectedDevice: 'CNC-BT-Bridge-01',
   btConnected: false,
   btDevices: [
-    { id: 'bt-cnc-1', name: 'CNC-BT-Bridge-01', mac: '00:14:03:05:22:A1', type: 'Serial/SPP' },
-    { id: 'bt-pendant-2', name: 'MPG-Pendant-5Axis', mac: '00:14:03:05:22:B4', type: 'Jog/MPG' },
-    { id: 'bt-probe-3', name: 'Tool-Setter-Probe', mac: '00:14:03:05:22:C9', type: 'Probe' }
+    { id: 'bt-cnc-1', name: 'CNC-BT-Bridge-01', mac: '00:14:03:05:22:A1', type: 'Serial/SPP [Demo]' },
+    { id: 'bt-pendant-2', name: 'MPG-Pendant-5Axis', mac: '00:14:03:05:22:B4', type: 'Jog/MPG [Demo]' },
+    { id: 'bt-probe-3', name: 'Tool-Setter-Probe', mac: '00:14:03:05:22:C9', type: 'Probe [Demo]' }
   ],
   ipHost: '192.168.1.50',
   ipPort: 8080,
@@ -3713,6 +3673,16 @@ const DEFAULT_STATE = {
   ]
 };
 
+const DEFAULT_RF = {
+  vc: 140,
+  dia: 12,
+  teeth: 4,
+  fz: 0.08,
+  maxX: 600,
+  maxY: 450,
+  maxZ: 400
+};
+
 function esc(v) {
   return String(v == null ? '' : v)
     .replace(/&/g, '&amp;')
@@ -3722,23 +3692,70 @@ function esc(v) {
     .replace(/'/g, '&#39;');
 }
 
-function loadState() {
+function posNum(v, fallback, min, max) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function readJsonStorage(key, fallbackObj) {
   try {
-    const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
-    if (!raw) return JSON.parse(JSON.stringify(DEFAULT_STATE));
-    const parsed = JSON.parse(raw);
-    return Object.assign({}, JSON.parse(JSON.stringify(DEFAULT_STATE)), parsed || {});
+    const raw = window.localStorage ? window.localStorage.getItem(key) : null;
+    if (!raw) return JSON.parse(JSON.stringify(fallbackObj));
+    return Object.assign({}, JSON.parse(JSON.stringify(fallbackObj)), JSON.parse(raw) || {});
   } catch (_) {
-    return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    return JSON.parse(JSON.stringify(fallbackObj));
   }
 }
 
-function saveState(st) {
+function writeJsonStorage(key, value) {
   try {
     if (window.localStorage) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
+      window.localStorage.setItem(key, JSON.stringify(value));
     }
   } catch (_) {}
+}
+
+function isSafeExternalUrl(url) {
+  try {
+    const parsed = new URL(String(url || '').trim());
+    return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+  } catch (_) {
+    return false;
+  }
+}
+
+function openExternalSafe(url) {
+  if (!isSafeExternalUrl(url)) return;
+  try {
+    const win = window.open(url, '_blank', 'noopener,noreferrer');
+    if (win) {
+      win.opener = null;
+      return;
+    }
+  } catch (_) {}
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    if (a.parentElement) a.parentElement.removeChild(a);
+  }, 150);
+}
+
+function parseTargetEndpoint(rawText) {
+  const txt = String(rawText || '').trim();
+  const match = txt.match(/^(?:(https?|wss?|tcp)://)?([a-zA-Z0-9.-]+):(d{2,5})$/i);
+  if (!match) return null;
+  const proto = (match[1] || 'http').toLowerCase();
+  const host = match[2];
+  const port = Number(match[3]);
+  if (!ALLOWED_PROTOCOLS.has(proto)) return null;
+  if (!Number.isFinite(port) || port < 1 || port > 65535) return null;
+  return { proto, host, port };
 }
 
 function runOfflineAiDiagnosis(queryText, kb) {
@@ -3780,492 +3797,6 @@ function runOfflineAiDiagnosis(queryText, kb) {
   };
 }
 
-function parseQrForConnection(rawQr, st) {
-  const txt = String(rawQr || '').trim();
-  st.lastQrValue = txt;
-  const hostPortMatch = txt.match(/(?:https?://|ws://|wss://|tcp://)?([0-9]{1,3}(?:.[0-9]{1,3}){3}|[a-zA-Z0-9.-]+):(d{2,5})/);
-  if (hostPortMatch) {
-    st.ipHost = hostPortMatch[1];
-    const portNum = Number(hostPortMatch[2]);
-    if (portNum >= 1 && portNum <= 65535) {
-      st.ipPort = portNum;
-    }
-    st.ipLastStatus = 'Разпознат QR адрес ' + st.ipHost + ':' + st.ipPort;
-  } else {
-    st.ipLastStatus = 'Прочетен QR: ' + txt.slice(0, 60);
-  }
-}
-
-function mountDeviceAndOfflineMenu() {
-  if (document.getElementById('cnc-sidemenu-device-btn')) return;
-
-  const state = loadState();
-  let cameraStream = null;
-  let scanTimer = null;
-
-  const sideMenuHost =
-    document.querySelector('aside, nav, [class*="sidebar"], [class*="sidemenu"], [id*="sidebar"], [id*="sidemenu"]');
-
-  const menuBtn = document.createElement('button');
-  menuBtn.id = 'cnc-sidemenu-device-btn';
-  menuBtn.type = 'button';
-  menuBtn.textContent = 'BT / Wi-Fi / QR / IP / Offline AI';
-  menuBtn.style.cssText = sideMenuHost
-    ? 'display:block;width:100%;margin:8px 0;padding:9px 12px;border-radius:8px;border:1px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.92);color:#e0f2fe;font-weight:600;text-align:left;cursor:pointer;'
-    : 'position:fixed;left:12px;bottom:12px;z-index:9999;padding:9px 12px;border-radius:8px;border:1px solid rgba(56,189,248,0.6);background:#0f172a;color:#e0f2fe;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);';
-
-  if (sideMenuHost) {
-    sideMenuHost.appendChild(menuBtn);
-  } else {
-    document.body.appendChild(menuBtn);
-  }
-
-  const drawer = document.createElement('div');
-  drawer.id = 'cnc-device-offline-drawer';
-  drawer.style.cssText =
-    'display:none;position:fixed;left:12px;bottom:56px;z-index:10000;width:min(440px,calc(100vw - 24px));max-height:82vh;overflow-y:auto;padding:12px;border-radius:10px;border:1px solid rgba(148,163,184,0.45);background:#0b1120;color:#f8fafc;box-shadow:0 12px 30px rgba(0,0,0,0.55);font-size:13px;';
-
-  drawer.innerHTML =
-    '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:1px solid rgba(148,163,184,0.25);padding-bottom:6px;">' +
-      '<b>Сайдменю: Устройства, Мрежа, QR и Офлайн AI</b>' +
-      '<button id="cnc-dev-close-btn" type="button" style="padding:2px 8px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#1e293b;color:#fff;cursor:pointer;">✕</button>' +
-    '</div>' +
-
-    '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
-      '<button id="cnc-bt-toggle-btn" type="button" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid rgba(56,189,248,0.5);background:#1e293b;color:#fff;cursor:pointer;"></button>' +
-      '<button id="cnc-wifi-toggle-btn" type="button" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid rgba(52,211,153,0.5);background:#1e293b;color:#fff;cursor:pointer;"></button>' +
-    '</div>' +
-
-    '<div style="margin-bottom:10px;padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
-      '<div style="font-weight:600;margin-bottom:6px;">Bluetooth устройства</div>' +
-      '<div style="display:flex;gap:6px;">' +
-        '<select id="cnc-bt-device-select" style="flex:1;padding:5px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);"></select>' +
-        '<button id="cnc-bt-scan-btn" type="button" style="padding:5px 9px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#334155;color:#fff;cursor:pointer;">Сканирай</button>' +
-        '<button id="cnc-bt-connect-btn" type="button" style="padding:5px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.55);background:rgba(56,189,248,0.2);color:#7dd3fc;cursor:pointer;">Свържи</button>' +
-      '</div>' +
-      '<div id="cnc-bt-status" style="margin-top:5px;font-size:12px;opacity:0.9;"></div>' +
-    '</div>' +
-
-    '<div style="margin-bottom:10px;padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
-      '<div style="font-weight:600;margin-bottom:6px;">Връзка чрез IP към CNC машина или сървър</div>' +
-      '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
-        '<select id="cnc-ip-proto" style="padding:5px 7px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
-          '<option value="http">HTTP</option>' +
-          '<option value="ws">WebSocket</option>' +
-          '<option value="tcp">TCP/Bridge</option>' +
-        '</select>' +
-        '<input id="cnc-ip-host" type="text" placeholder="192.168.1.50" style="flex:1;min-width:120px;padding:5px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
-        '<input id="cnc-ip-port" type="number" min="1" max="65535" placeholder="8080" style="width:76px;padding:5px 7px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
-      '</div>' +
-      '<div style="display:flex;gap:6px;align-items:center;">' +
-        '<button id="cnc-ip-connect-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(52,211,153,0.55);background:rgba(52,211,153,0.2);color:#6ee7b7;cursor:pointer;">Свържи по IP</button>' +
-        '<button id="cnc-ip-disconnect-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.15);color:#fca5a5;cursor:pointer;">Прекъсни</button>' +
-        '<span id="cnc-ip-status" style="font-size:12px;opacity:0.9;"></span>' +
-      '</div>' +
-    '</div>' +
-
-    '<div style="margin-bottom:10px;padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
-      '<div style="font-weight:600;margin-bottom:6px;">Камера за сканиране на QR кодове</div>' +
-      '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
-        '<button id="cnc-qr-start-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(251,191,36,0.55);background:rgba(251,191,36,0.18);color:#fde68a;cursor:pointer;">Включи камера</button>' +
-        '<button id="cnc-qr-stop-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#334155;color:#fff;cursor:pointer;">Спри камера</button>' +
-      '</div>' +
-      '<video id="cnc-qr-video" playsinline muted style="display:none;width:100%;max-height:160px;border-radius:6px;background:#000;margin-bottom:6px;"></video>' +
-      '<div style="display:flex;gap:6px;">' +
-        '<input id="cnc-qr-input" type="text" placeholder="QR данни или IP:PORT (напр. 192.168.1.50:8080)" style="flex:1;padding:5px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
-        '<button id="cnc-qr-apply-btn" type="button" style="padding:5px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.5);background:#1e293b;color:#fff;cursor:pointer;">Приложи QR</button>' +
-      '</div>' +
-      '<div id="cnc-qr-status" style="margin-top:5px;font-size:12px;opacity:0.9;"></div>' +
-    '</div>' +
-
-    '<div style="padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
-      '<div style="font-weight:600;margin-bottom:6px;">Офлайн AI (анализ на грешки и решения без мрежа)</div>' +
-      '<textarea id="cnc-offline-ai-query" rows="2" placeholder="Опишете грешка/аларма (напр. limit X+, spindle M03, IP timeout, Bluetooth disconnect, G02)..." style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);margin-bottom:6px;"></textarea>' +
-      '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
-        '<button id="cnc-offline-ai-run-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(52,211,153,0.6);background:rgba(52,211,153,0.2);color:#6ee7b7;font-weight:600;cursor:pointer;">Анализирай офлайн</button>' +
-        '<button id="cnc-offline-ai-save-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#334155;color:#fff;cursor:pointer;">Запази казус</button>' +
-      '</div>' +
-      '<div id="cnc-offline-ai-result" style="padding:7px;border-radius:6px;background:#0f172a;border:1px solid rgba(148,163,184,0.25);font-size:12px;line-height:1.45;"></div>' +
-    '</div>';
-
-  document.body.appendChild(drawer);
-
-  function stopCamera() {
-    if (scanTimer) {
-      clearInterval(scanTimer);
-      scanTimer = null;
-    }
-    if (cameraStream) {
-      try {
-        cameraStream.getTracks().forEach((tr) => tr.stop());
-      } catch (_) {}
-      cameraStream = null;
-    }
-    const vid = document.getElementById('cnc-qr-video');
-    if (vid) {
-      vid.pause();
-      vid.srcObject = null;
-      vid.style.display = 'none';
-    }
-  }
-
-  function renderAll() {
-    drawer.style.display = state.drawerOpen ? 'block' : 'none';
-
-    const btBtn = document.getElementById('cnc-bt-toggle-btn');
-    const wifiBtn = document.getElementById('cnc-wifi-toggle-btn');
-    if (btBtn) btBtn.textContent = 'Bluetooth: ' + (state.btEnabled ? 'ВКЛ (ON)' : 'ИЗКЛ (OFF)');
-    if (wifiBtn) wifiBtn.textContent = 'Wi-Fi: ' + (state.wifiEnabled ? 'ВКЛ (ON)' : 'ИЗКЛ (OFF)');
-
-    const btSel = document.getElementById('cnc-bt-device-select');
-    if (btSel) {
-      btSel.innerHTML = (state.btDevices || [])
-        .map((d) => '<option value="' + esc(d.name) + '">' + esc(d.name + ' [' + d.type + ']') + '</option>')
-        .join('');
-      btSel.value = state.btSelectedDevice || (state.btDevices[0] && state.btDevices[0].name) || '';
-      btSel.disabled = !state.btEnabled;
-    }
-
-    const btStatus = document.getElementById('cnc-bt-status');
-    if (btStatus) {
-      btStatus.textContent = !state.btEnabled
-        ? 'Bluetooth е изключен.'
-        : (state.btConnected ? 'Свързан към: ' : 'Готов за свързване: ') + state.btSelectedDevice;
-    }
-
-    const protoEl = document.getElementById('cnc-ip-proto');
-    const hostEl = document.getElementById('cnc-ip-host');
-    const portEl = document.getElementById('cnc-ip-port');
-    const ipStatus = document.getElementById('cnc-ip-status');
-    if (protoEl) protoEl.value = state.ipProtocol || 'http';
-    if (hostEl) hostEl.value = state.ipHost || '';
-    if (portEl) portEl.value = String(state.ipPort || 8080);
-    if (ipStatus) {
-      ipStatus.textContent = (state.ipConnected ? '[CONNECTED] ' : '') + (state.ipLastStatus || '');
-    }
-
-    const qrInp = document.getElementById('cnc-qr-input');
-    const qrStatus = document.getElementById('cnc-qr-status');
-    if (qrInp && state.lastQrValue) qrInp.value = state.lastQrValue;
-    if (qrStatus) {
-      qrStatus.textContent = state.lastQrValue ? 'Последен QR: ' + state.lastQrValue : 'Камерата е готова за QR сканиране.';
-    }
-
-    saveState(state);
-  }
-
-  menuBtn.addEventListener('click', () => {
-    state.drawerOpen = !state.drawerOpen;
-    if (!state.drawerOpen) stopCamera();
-    renderAll();
-  });
-
-  document.getElementById('cnc-dev-close-btn').addEventListener('click', () => {
-    state.drawerOpen = false;
-    stopCamera();
-    renderAll();
-  });
-
-  document.getElementById('cnc-bt-toggle-btn').addEventListener('click', () => {
-    state.btEnabled = !state.btEnabled;
-    if (!state.btEnabled) state.btConnected = false;
-    try {
-      if (window.AndroidBridge && typeof window.AndroidBridge.setBluetoothEnabled === 'function') {
-        window.AndroidBridge.setBluetoothEnabled(state.btEnabled);
-      }
-    } catch (_) {}
-    renderAll();
-  });
-
-  document.getElementById('cnc-wifi-toggle-btn').addEventListener('click', () => {
-    state.wifiEnabled = !state.wifiEnabled;
-    try {
-      if (window.AndroidBridge && typeof window.AndroidBridge.setWifiEnabled === 'function') {
-        window.AndroidBridge.setWifiEnabled(state.wifiEnabled);
-      }
-    } catch (_) {}
-    renderAll();
-  });
-
-  document.getElementById('cnc-bt-device-select').addEventListener('change', (ev) => {
-    state.btSelectedDevice = ev.target.value;
-    state.btConnected = false;
-    renderAll();
-  });
-
-  document.getElementById('cnc-bt-scan-btn').addEventListener('click', () => {
-    if (!state.btEnabled) {
-      state.btEnabled = true;
-    }
-    const stamp = String(Math.floor(Math.random() * 90) + 10);
-    const candidate = { id: 'bt-scan-' + stamp, name: 'CNC-Controller-BT-' + stamp, mac: '00:14:03:05:22:' + stamp, type: 'CNC Link' };
-    if (!state.btDevices.some((d) => d.name === candidate.name)) {
-      state.btDevices.push(candidate);
-      state.btSelectedDevice = candidate.name;
-    }
-    renderAll();
-  });
-
-  document.getElementById('cnc-bt-connect-btn').addEventListener('click', () => {
-    if (!state.btEnabled) {
-      alert('Първо включете Bluetooth.');
-      return;
-    }
-    state.btConnected = true;
-    try {
-      if (window.AndroidBridge && typeof window.AndroidBridge.connectBluetoothDevice === 'function') {
-        window.AndroidBridge.connectBluetoothDevice(state.btSelectedDevice);
-      }
-    } catch (_) {}
-    renderAll();
-  });
-
-  document.getElementById('cnc-ip-connect-btn').addEventListener('click', () => {
-    const proto = (document.getElementById('cnc-ip-proto').value || 'http').trim();
-    const host = (document.getElementById('cnc-ip-host').value || '').trim();
-    const port = Number(document.getElementById('cnc-ip-port').value || 8080);
-    if (!host || !Number.isFinite(port) || port < 1 || port > 65535) {
-      state.ipLastStatus = 'Невалиден IP/хост или порт';
-      renderAll();
-      return;
-    }
-    state.ipProtocol = proto;
-    state.ipHost = host;
-    state.ipPort = port;
-    state.ipConnected = true;
-    state.ipLastStatus = 'Цел ' + proto + '://' + host + ':' + port;
-    renderAll();
-  });
-
-  document.getElementById('cnc-ip-disconnect-btn').addEventListener('click', () => {
-    state.ipConnected = false;
-    state.ipLastStatus = 'Прекъснато';
-    renderAll();
-  });
-
-  document.getElementById('cnc-qr-start-btn').addEventListener('click', async () => {
-    const qrStatus = document.getElementById('cnc-qr-status');
-    const vid = document.getElementById('cnc-qr-video');
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      if (qrStatus) qrStatus.textContent = 'Камерата не се поддържа в този контекст — въведете QR текст ръчно по-долу.';
-      return;
-    }
-    try {
-      stopCamera();
-      cameraStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: 'environment' } },
-        audio: false
-      });
-      if (vid) {
-        vid.srcObject = cameraStream;
-        vid.style.display = 'block';
-        await vid.play();
-      }
-      if (qrStatus) qrStatus.textContent = 'Камерата е активна. Насочете към QR код...';
-
-      if (typeof window.BarcodeDetector === 'function') {
-        const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
-        scanTimer = setInterval(async () => {
-          if (!vid || vid.readyState < 2) return;
-          try {
-            const codes = await detector.detect(vid);
-            if (codes && codes.length > 0 && codes[0].rawValue) {
-              parseQrForConnection(codes[0].rawValue, state);
-              stopCamera();
-              renderAll();
-            }
-          } catch (_) {}
-        }, 450);
-      }
-    } catch (err) {
-      if (qrStatus) qrStatus.textContent = 'Няма достъп до камера: ' + (err && err.message ? err.message : 'отказано разрешение');
-    }
-  });
-
-  document.getElementById('cnc-qr-stop-btn').addEventListener('click', () => {
-    stopCamera();
-    renderAll();
-  });
-
-  document.getElementById('cnc-qr-apply-btn').addEventListener('click', () => {
-    const qrInp = document.getElementById('cnc-qr-input');
-    const val = qrInp ? qrInp.value : '';
-    if (!val.trim()) return;
-    parseQrForConnection(val, state);
-    renderAll();
-  });
-
-  document.getElementById('cnc-offline-ai-run-btn').addEventListener('click', () => {
-    const qEl = document.getElementById('cnc-offline-ai-query');
-    const resEl = document.getElementById('cnc-offline-ai-result');
-    const diag = runOfflineAiDiagnosis(qEl ? qEl.value : '', state.offlineKb);
-    if (resEl) {
-      resEl.innerHTML =
-        '<div><b>' + esc(diag.title) + '</b></div>' +
-        '<div style="margin-top:4px;"><b>Вероятна причина:</b> ' + esc(diag.cause) + '</div>' +
-        '<div style="margin-top:4px;"><b>Решение:</b> ' + esc(diag.fix) + '</div>';
-    }
-  });
-
-  document.getElementById('cnc-offline-ai-save-btn').addEventListener('click', () => {
-    const qEl = document.getElementById('cnc-offline-ai-query');
-    const resEl = document.getElementById('cnc-offline-ai-result');
-    const raw = (qEl && qEl.value ? qEl.value : '').trim();
-    if (!raw) return;
-    const tokens = raw.toLowerCase().split(/[^a-zа-я0-9+_-]+/).filter((t) => t.length >= 2).slice(0, 6);
-    state.offlineKb.unshift({
-      keys: tokens.length ? tokens : [raw.toLowerCase()],
-      cause: 'Потребителски офлайн казус за "' + raw + '".',
-      fix: 'Проверете състоянието на осите, контролера и комуникационния канал стъпка по стъпка и потвърдете безопасното рестартиране.'
-    });
-    saveState(state);
-    if (resEl) {
-      resEl.innerHTML = '<b>Запазено в локалната офлайн AI база:</b> ' + esc(raw);
-    }
-  });
-
-  const initialDiag = runOfflineAiDiagnosis('', state.offlineKb);
-  const resEl = document.getElementById('cnc-offline-ai-result');
-  if (resEl) {
-    resEl.innerHTML =
-      '<div><b>' + esc(initialDiag.title) + '</b></div>' +
-      '<div style="margin-top:4px;">' + esc(initialDiag.cause) + '</div>' +
-      '<div style="margin-top:4px;opacity:0.85;">' + esc(initialDiag.fix) + '</div>';
-  }
-
-  renderAll();
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => setTimeout(mountDeviceAndOfflineMenu, 280));
-} else {
-  setTimeout(mountDeviceAndOfflineMenu, 280);
-}
-})();</script><script id="cnc-llm-and-calc-ext">(function(){
-const ANYTHING_LLM_URL = 'https://github.com/Mintplex-Labs/anything-llm';
-const CALC_REPO_URL = 'https://github.com/lilu1626/cnc-machining-calculator';
-
-function openExternal(url) {
-  try {
-    const win = window.open(url, '_blank', 'noopener,noreferrer');
-    if (win) {
-      win.opener = null;
-      return;
-    }
-  } catch (_) {}
-
-  const a = document.createElement('a');
-  a.href = url;
-  a.target = '_blank';
-  a.rel = 'noopener noreferrer';
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    if (a.parentElement) a.parentElement.removeChild(a);
-  }, 150);
-}
-
-function mountLlmAndCalculatorButtons() {
-  const toolbarHost =
-    document.getElementById('cnc-sim-io-toolbar') ||
-    document.getElementById('cnc-set-body') ||
-    document.getElementById('cnc-settings-panel');
-
-  if (toolbarHost && !document.getElementById('cnc-open-anything-llm-btn')) {
-    const llmBtn = document.createElement('button');
-    llmBtn.id = 'cnc-open-anything-llm-btn';
-    llmBtn.type = 'button';
-    llmBtn.textContent = 'AnythingLLM (LLM)';
-    llmBtn.title = ANYTHING_LLM_URL;
-    llmBtn.style.cssText =
-      'padding:5px 10px;border-radius:6px;border:1px solid rgba(168,85,247,0.6);background:rgba(168,85,247,0.18);color:#e9d5ff;font-weight:600;cursor:pointer;';
-    llmBtn.addEventListener('click', () => openExternal(ANYTHING_LLM_URL));
-    toolbarHost.appendChild(llmBtn);
-  }
-
-  if (toolbarHost && !document.getElementById('cnc-open-machining-calc-btn')) {
-    const calcBtn = document.createElement('button');
-    calcBtn.id = 'cnc-open-machining-calc-btn';
-    calcBtn.type = 'button';
-    calcBtn.textContent = 'CNC Machining Calc';
-    calcBtn.title = CALC_REPO_URL;
-    calcBtn.style.cssText =
-      'padding:5px 10px;border-radius:6px;border:1px solid rgba(34,211,238,0.6);background:rgba(34,211,238,0.18);color:#a5f3fc;font-weight:600;cursor:pointer;';
-    calcBtn.addEventListener('click', () => openExternal(CALC_REPO_URL));
-    toolbarHost.appendChild(calcBtn);
-  }
-
-  if (!document.getElementById('cnc-sidemenu-calc-btn')) {
-    const sideMenuHost =
-      document.querySelector('aside, nav, [class*="sidebar"], [class*="sidemenu"], [id*="sidebar"], [id*="sidemenu"]');
-    const sideCalcBtn = document.createElement('button');
-    sideCalcBtn.id = 'cnc-sidemenu-calc-btn';
-    sideCalcBtn.type = 'button';
-    sideCalcBtn.textContent = 'CNC Calculator';
-    sideCalcBtn.title = CALC_REPO_URL;
-    sideCalcBtn.style.cssText = sideMenuHost
-      ? 'display:block;width:100%;margin:6px 0;padding:8px 12px;border-radius:8px;border:1px solid rgba(34,211,238,0.55);background:rgba(15,23,42,0.92);color:#a5f3fc;font-weight:600;text-align:left;cursor:pointer;'
-      : 'position:fixed;left:12px;bottom:104px;z-index:9999;padding:8px 12px;border-radius:8px;border:1px solid rgba(34,211,238,0.6);background:#0f172a;color:#a5f3fc;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);';
-    sideCalcBtn.addEventListener('click', () => openExternal(CALC_REPO_URL));
-
-    if (sideMenuHost) {
-      sideMenuHost.appendChild(sideCalcBtn);
-    } else {
-      document.body.appendChild(sideCalcBtn);
-    }
-  }
-}
-
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => setTimeout(mountLlmAndCalculatorButtons, 320));
-} else {
-  setTimeout(mountLlmAndCalculatorButtons, 320);
-}
-})();</script><script id="cnc-rpm-feed-guard-ext">(function(){
-const STORAGE_KEY = 'cnc_toolkit_rpm_feed_guard_v1';
-const DEFAULTS = {
-  vc: 140,
-  dia: 12,
-  teeth: 4,
-  fz: 0.08,
-  maxX: 600,
-  maxY: 450,
-  maxZ: 400
-};
-
-function esc(v) {
-  return String(v == null ? '' : v)
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
-function posNum(v, fallback, min, max) {
-  const n = Number(v);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, n));
-}
-
-function loadCfg() {
-  try {
-    const raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
-    if (!raw) return Object.assign({}, DEFAULTS);
-    return Object.assign({}, DEFAULTS, JSON.parse(raw) || {});
-  } catch (_) {
-    return Object.assign({}, DEFAULTS);
-  }
-}
-
-function saveCfg(cfg) {
-  try {
-    if (window.localStorage) {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cfg));
-    }
-  } catch (_) {}
-}
-
 function computeSpeedsAndFeeds(cfg) {
   const vc = posNum(cfg.vc, 140, 1, 5000);
   const dia = posNum(cfg.dia, 12, 0.1, 2000);
@@ -4283,148 +3814,509 @@ function checkStockLimits(cfg) {
   const stockW = posNum(wEl ? wEl.value : 250, 250, 0, 10000);
   const stockD = posNum(dEl ? dEl.value : 250, 250, 0, 10000);
   const stockH = posNum(hEl ? hEl.value : 50, 50, 0, 10000);
-
   const maxX = posNum(cfg.maxX, 600, 1, 20000);
   const maxY = posNum(cfg.maxY, 450, 1, 20000);
   const maxZ = posNum(cfg.maxZ, 400, 1, 20000);
-
   const violations = [];
   if (stockW > maxX) violations.push('W (' + stockW + ') > X_max (' + maxX + ')');
   if (stockD > maxY) violations.push('D (' + stockD + ') > Y_max (' + maxY + ')');
   if (stockH > maxZ) violations.push('H (' + stockH + ') > Z_max (' + maxZ + ')');
-
-  return {
-    stockW,
-    stockD,
-    stockH,
-    maxX,
-    maxY,
-    maxZ,
-    ok: violations.length === 0,
-    violations
-  };
+  return { stockW, stockD, stockH, maxX, maxY, maxZ, ok: violations.length === 0, violations };
 }
 
-function mountRpmFeedAndGuard() {
-  const host =
-    document.getElementById('cnc-settings-panel') ||
+function mountAllReviewHardenedExtensions() {
+  const devState = readJsonStorage(DEV_STORAGE_KEY, DEFAULT_DEV_STATE);
+  const rfCfg = readJsonStorage(RF_STORAGE_KEY, DEFAULT_RF);
+
+  const toolbarHost =
     document.getElementById('cnc-sim-io-toolbar') ||
-    document.getElementById('cnc-set-body');
-  if (!host || document.getElementById('cnc-rpm-feed-guard-panel')) return;
+    document.getElementById('cnc-set-body') ||
+    document.getElementById('cnc-settings-panel');
 
-  const cfg = loadCfg();
-
-  const box = document.createElement('div');
-  box.id = 'cnc-rpm-feed-guard-panel';
-  box.style.cssText =
-    'margin-top:10px;padding-top:10px;border-top:1px dashed rgba(148,163,184,0.35);display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;font-size:12.5px;';
-
-  box.innerHTML =
-    '<div style="flex:1;min-width:290px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.22);">' +
-      '<div style="font-weight:700;margin-bottom:6px;color:#7dd3fc;">Калкулатор обороти и подавания (RPM / Feed)</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-        '<label style="display:flex;gap:4px;align-items:center;"><span>Vc (m/min):</span><input id="cnc-calc-vc" type="number" step="1" min="1" max="5000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
-        '<label style="display:flex;gap:4px;align-items:center;"><span>Ø D (mm):</span><input id="cnc-calc-dia" type="number" step="0.1" min="0.1" max="2000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
-        '<label style="display:flex;gap:4px;align-items:center;"><span>Зъби z:</span><input id="cnc-calc-teeth" type="number" step="1" min="1" max="128" style="width:56px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
-        '<label style="display:flex;gap:4px;align-items:center;"><span>fz (mm):</span><input id="cnc-calc-fz" type="number" step="0.005" min="0.001" max="20" style="width:66px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
-        '<button id="cnc-calc-run-btn" type="button" style="padding:4px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.55);background:rgba(56,189,248,0.2);color:#e0f2fe;font-weight:600;cursor:pointer;">Изчисли</button>' +
-      '</div>' +
-      '<div id="cnc-calc-output" style="margin-top:6px;font-weight:600;"></div>' +
-    '</div>' +
-    '<div style="flex:1;min-width:290px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.22);">' +
-      '<div style="font-weight:700;margin-bottom:6px;color:#6ee7b7;">Проверка за лимити на заготовката (Travel Guard)</div>' +
-      '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-        '<label style="display:flex;gap:4px;align-items:center;"><span>Max X:</span><input id="cnc-guard-maxx" type="number" min="1" max="20000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
-        '<label style="display:flex;gap:4px;align-items:center;"><span>Max Y:</span><input id="cnc-guard-maxy" type="number" min="1" max="20000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
-        '<label style="display:flex;gap:4px;align-items:center;"><span>Max Z:</span><input id="cnc-guard-maxz" type="number" min="1" max="20000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
-        '<button id="cnc-guard-check-btn" type="button" style="padding:4px 9px;border-radius:6px;border:1px solid rgba(52,211,153,0.55);background:rgba(52,211,153,0.2);color:#d1fae5;font-weight:600;cursor:pointer;">Провери лимити</button>' +
-      '</div>' +
-      '<div id="cnc-guard-output" style="margin-top:6px;font-weight:600;"></div>' +
-    '</div>';
-
-  host.appendChild(box);
-
-  function render() {
-    const sf = computeSpeedsAndFeeds(cfg);
-    const guard = checkStockLimits(cfg);
-
-    const vcEl = document.getElementById('cnc-calc-vc');
-    const diaEl = document.getElementById('cnc-calc-dia');
-    const tEl = document.getElementById('cnc-calc-teeth');
-    const fzEl = document.getElementById('cnc-calc-fz');
-    const mxEl = document.getElementById('cnc-guard-maxx');
-    const myEl = document.getElementById('cnc-guard-maxy');
-    const mzEl = document.getElementById('cnc-guard-maxz');
-    const calcOut = document.getElementById('cnc-calc-output');
-    const guardOut = document.getElementById('cnc-guard-output');
-
-    if (vcEl) vcEl.value = String(sf.vc);
-    if (diaEl) diaEl.value = String(sf.dia);
-    if (tEl) tEl.value = String(sf.teeth);
-    if (fzEl) fzEl.value = String(sf.fz);
-    if (mxEl) mxEl.value = String(guard.maxX);
-    if (myEl) myEl.value = String(guard.maxY);
-    if (mzEl) mzEl.value = String(guard.maxZ);
-
-    if (calcOut) {
-      calcOut.innerHTML =
-        'Обороти S: <span style="color:#7dd3fc;">' + esc(sf.rpm) + ' RPM</span> | ' +
-        'Подаване F: <span style="color:#6ee7b7;">' + esc(sf.feedRate) + ' mm/min</span>';
-    }
-
-    if (guardOut) {
-      if (guard.ok) {
-        guardOut.innerHTML =
-          '<span style="color:#6ee7b7;">OK — Заготовката (' +
-          esc(guard.stockW + '×' + guard.stockD + '×' + guard.stockH) +
-          ' mm) е в рамките на лимитите (' +
-          esc(guard.maxX + '×' + guard.maxY + '×' + guard.maxZ) +
-          ' mm).</span>';
-      } else {
-        guardOut.innerHTML =
-          '<span style="color:#fca5a5;">ВНИМАНИЕ — Надвишени лимити: ' +
-          esc(guard.violations.join(', ')) +
-          '</span>';
-      }
-    }
-
-    saveCfg(cfg);
-  }
-
-  function bindInput(id, onVal) {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.addEventListener('change', (ev) => {
-      onVal(ev.target.value);
-      render();
+  if (toolbarHost) {
+    const extButtons = [
+      { id: 'cnc-open-materializr-btn', label: 'Materializr CAD', url: MATERIALIZR_URL, css: 'padding:5px 10px;border-radius:6px;border:1px solid rgba(251,191,36,0.55);background:rgba(251,191,36,0.16);color:#fde68a;font-weight:600;cursor:pointer;' },
+      { id: 'cnc-open-anything-llm-btn', label: 'AnythingLLM (LLM)', url: ANYTHING_LLM_URL, css: 'padding:5px 10px;border-radius:6px;border:1px solid rgba(168,85,247,0.6);background:rgba(168,85,247,0.18);color:#e9d5ff;font-weight:600;cursor:pointer;' },
+      { id: 'cnc-open-machining-calc-btn', label: 'CNC Machining Calc', url: CALC_REPO_URL, css: 'padding:5px 10px;border-radius:6px;border:1px solid rgba(34,211,238,0.6);background:rgba(34,211,238,0.18);color:#a5f3fc;font-weight:600;cursor:pointer;' }
+    ];
+    extButtons.forEach((b) => {
+      if (document.getElementById(b.id)) return;
+      const btn = document.createElement('button');
+      btn.id = b.id;
+      btn.type = 'button';
+      btn.textContent = b.label;
+      btn.title = b.url;
+      btn.style.cssText = b.css;
+      btn.addEventListener('click', () => openExternalSafe(b.url));
+      toolbarHost.appendChild(btn);
     });
   }
 
-  bindInput('cnc-calc-vc', (v) => { cfg.vc = posNum(v, 140, 1, 5000); });
-  bindInput('cnc-calc-dia', (v) => { cfg.dia = posNum(v, 12, 0.1, 2000); });
-  bindInput('cnc-calc-teeth', (v) => { cfg.teeth = Math.round(posNum(v, 4, 1, 128)); });
-  bindInput('cnc-calc-fz', (v) => { cfg.fz = posNum(v, 0.08, 0.001, 20); });
-  bindInput('cnc-guard-maxx', (v) => { cfg.maxX = posNum(v, 600, 1, 20000); });
-  bindInput('cnc-guard-maxy', (v) => { cfg.maxY = posNum(v, 450, 1, 20000); });
-  bindInput('cnc-guard-maxz', (v) => { cfg.maxZ = posNum(v, 400, 1, 20000); });
+  const sideMenuHost =
+    document.querySelector('aside, nav, [class*="sidebar"], [class*="sidemenu"], [id*="sidebar"], [id*="sidemenu"]');
 
-  const calcBtn = document.getElementById('cnc-calc-run-btn');
-  if (calcBtn) calcBtn.addEventListener('click', render);
+  if (!document.getElementById('cnc-sidemenu-calc-btn')) {
+    const sideCalcBtn = document.createElement('button');
+    sideCalcBtn.id = 'cnc-sidemenu-calc-btn';
+    sideCalcBtn.type = 'button';
+    sideCalcBtn.textContent = 'CNC Calculator';
+    sideCalcBtn.title = CALC_REPO_URL;
+    sideCalcBtn.style.cssText = sideMenuHost
+      ? 'display:block;width:100%;margin:6px 0;padding:8px 12px;border-radius:8px;border:1px solid rgba(34,211,238,0.55);background:rgba(15,23,42,0.92);color:#a5f3fc;font-weight:600;text-align:left;cursor:pointer;'
+      : 'position:fixed;left:12px;bottom:104px;z-index:9999;padding:8px 12px;border-radius:8px;border:1px solid rgba(34,211,238,0.6);background:#0f172a;color:#a5f3fc;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);';
+    sideCalcBtn.addEventListener('click', () => openExternalSafe(CALC_REPO_URL));
+    (sideMenuHost || document.body).appendChild(sideCalcBtn);
+  }
 
-  const guardBtn = document.getElementById('cnc-guard-check-btn');
-  if (guardBtn) guardBtn.addEventListener('click', render);
+  if (!document.getElementById('cnc-sidemenu-device-btn')) {
+    const menuBtn = document.createElement('button');
+    menuBtn.id = 'cnc-sidemenu-device-btn';
+    menuBtn.type = 'button';
+    menuBtn.textContent = 'BT / Wi-Fi / QR / IP / Offline AI';
+    menuBtn.style.cssText = sideMenuHost
+      ? 'display:block;width:100%;margin:8px 0;padding:9px 12px;border-radius:8px;border:1px solid rgba(56,189,248,0.55);background:rgba(15,23,42,0.92);color:#e0f2fe;font-weight:600;text-align:left;cursor:pointer;'
+      : 'position:fixed;left:12px;bottom:12px;z-index:9999;padding:9px 12px;border-radius:8px;border:1px solid rgba(56,189,248,0.6);background:#0f172a;color:#e0f2fe;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);';
+    (sideMenuHost || document.body).appendChild(menuBtn);
 
-  ['cnc-stock-w', 'cnc-stock-d', 'cnc-stock-h'].forEach((id) => {
-    const stockEl = document.getElementById(id);
-    if (stockEl) stockEl.addEventListener('change', render);
-  });
+    const drawer = document.createElement('div');
+    drawer.id = 'cnc-device-offline-drawer';
+    drawer.style.cssText =
+      'display:none;position:fixed;left:12px;bottom:56px;z-index:10000;width:min(440px,calc(100vw - 24px));max-height:82vh;overflow-y:auto;padding:12px;border-radius:10px;border:1px solid rgba(148,163,184,0.45);background:#0b1120;color:#f8fafc;box-shadow:0 12px 30px rgba(0,0,0,0.55);font-size:13px;';
 
-  render();
+    drawer.innerHTML =
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;border-bottom:1px solid rgba(148,163,184,0.25);padding-bottom:6px;">' +
+        '<b>Сайдменю: Устройства, Мрежа, QR и Офлайн AI</b>' +
+        '<button id="cnc-dev-close-btn" type="button" style="padding:2px 8px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#1e293b;color:#fff;cursor:pointer;">✕</button>' +
+      '</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;">' +
+        '<button id="cnc-bt-toggle-btn" type="button" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid rgba(56,189,248,0.5);background:#1e293b;color:#fff;cursor:pointer;"></button>' +
+        '<button id="cnc-wifi-toggle-btn" type="button" style="flex:1;padding:7px 10px;border-radius:7px;border:1px solid rgba(52,211,153,0.5);background:#1e293b;color:#fff;cursor:pointer;"></button>' +
+      '</div>' +
+      '<div style="margin-bottom:10px;padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
+        '<div style="font-weight:600;margin-bottom:6px;">Bluetooth устройства</div>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<select id="cnc-bt-device-select" style="flex:1;padding:5px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);"></select>' +
+          '<button id="cnc-bt-scan-btn" type="button" style="padding:5px 9px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#334155;color:#fff;cursor:pointer;">Сканирай</button>' +
+          '<button id="cnc-bt-connect-btn" type="button" style="padding:5px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.55);background:rgba(56,189,248,0.2);color:#7dd3fc;cursor:pointer;">Свържи</button>' +
+        '</div>' +
+        '<div id="cnc-bt-status" style="margin-top:5px;font-size:12px;opacity:0.9;"></div>' +
+      '</div>' +
+      '<div style="margin-bottom:10px;padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
+        '<div style="font-weight:600;margin-bottom:6px;">Връзка чрез IP към CNC машина или сървър</div>' +
+        '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px;">' +
+          '<select id="cnc-ip-proto" style="padding:5px 7px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+            '<option value="http">HTTP</option><option value="ws">WebSocket</option><option value="tcp">TCP/Bridge</option>' +
+          '</select>' +
+          '<input id="cnc-ip-host" type="text" placeholder="192.168.1.50" style="flex:1;min-width:120px;padding:5px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
+          '<input id="cnc-ip-port" type="number" min="1" max="65535" placeholder="8080" style="width:76px;padding:5px 7px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
+        '</div>' +
+        '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">' +
+          '<button id="cnc-ip-connect-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(52,211,153,0.55);background:rgba(52,211,153,0.2);color:#6ee7b7;cursor:pointer;">Свържи по IP</button>' +
+          '<button id="cnc-ip-disconnect-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(248,113,113,0.45);background:rgba(248,113,113,0.15);color:#fca5a5;cursor:pointer;">Прекъсни</button>' +
+          '<span id="cnc-ip-status" style="font-size:12px;opacity:0.9;"></span>' +
+        '</div>' +
+      '</div>' +
+      '<div style="margin-bottom:10px;padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
+        '<div style="font-weight:600;margin-bottom:6px;">Камера за сканиране на QR кодове</div>' +
+        '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
+          '<button id="cnc-qr-start-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(251,191,36,0.55);background:rgba(251,191,36,0.18);color:#fde68a;cursor:pointer;">Включи камера</button>' +
+          '<button id="cnc-qr-stop-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#334155;color:#fff;cursor:pointer;">Спри камера</button>' +
+        '</div>' +
+        '<video id="cnc-qr-video" playsinline muted style="display:none;width:100%;max-height:160px;border-radius:6px;background:#000;margin-bottom:6px;"></video>' +
+        '<div style="display:flex;gap:6px;">' +
+          '<input id="cnc-qr-input" type="text" placeholder="QR данни или IP:PORT (напр. 192.168.1.50:8080)" style="flex:1;padding:5px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
+          '<button id="cnc-qr-apply-btn" type="button" style="padding:5px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.5);background:#1e293b;color:#fff;cursor:pointer;">Приложи QR</button>' +
+        '</div>' +
+        '<div id="cnc-qr-status" style="margin-top:5px;font-size:12px;opacity:0.9;"></div>' +
+      '</div>' +
+      '<div style="padding:8px;border-radius:8px;background:rgba(30,41,59,0.65);">' +
+        '<div style="font-weight:600;margin-bottom:6px;">Офлайн AI (анализ на грешки и решения без мрежа)</div>' +
+        '<textarea id="cnc-offline-ai-query" rows="2" placeholder="Опишете грешка/аларма (напр. limit X+, spindle M03, IP timeout, Bluetooth disconnect, G02)..." style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:6px;background:#0f172a;color:#fff;border:1px solid rgba(148,163,184,0.35);margin-bottom:6px;"></textarea>' +
+        '<div style="display:flex;gap:6px;margin-bottom:6px;">' +
+          '<button id="cnc-offline-ai-run-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(52,211,153,0.6);background:rgba(52,211,153,0.2);color:#6ee7b7;font-weight:600;cursor:pointer;">Анализирай офлайн</button>' +
+          '<button id="cnc-offline-ai-save-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:#334155;color:#fff;cursor:pointer;">Запази казус</button>' +
+        '</div>' +
+        '<div id="cnc-offline-ai-result" style="padding:7px;border-radius:6px;background:#0f172a;border:1px solid rgba(148,163,184,0.25);font-size:12px;line-height:1.45;"></div>' +
+      '</div>';
+
+    document.body.appendChild(drawer);
+
+    let cameraStream = null;
+    let scanTimer = null;
+
+    function stopCamera() {
+      if (scanTimer) {
+        clearInterval(scanTimer);
+        scanTimer = null;
+      }
+      if (cameraStream) {
+        try {
+          cameraStream.getTracks().forEach((tr) => tr.stop());
+        } catch (_) {}
+        cameraStream = null;
+      }
+      const vid = document.getElementById('cnc-qr-video');
+      if (vid) {
+        vid.pause();
+        vid.srcObject = null;
+        vid.style.display = 'none';
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopCamera();
+    });
+
+    function renderDev() {
+      drawer.style.display = devState.drawerOpen ? 'block' : 'none';
+      const btBtn = document.getElementById('cnc-bt-toggle-btn');
+      const wifiBtn = document.getElementById('cnc-wifi-toggle-btn');
+      if (btBtn) btBtn.textContent = 'Bluetooth: ' + (devState.btEnabled ? 'ВКЛ (ON)' : 'ИЗКЛ (OFF)');
+      if (wifiBtn) wifiBtn.textContent = 'Wi-Fi: ' + (devState.wifiEnabled ? 'ВКЛ (ON)' : 'ИЗКЛ (OFF)');
+
+      const btSel = document.getElementById('cnc-bt-device-select');
+      if (btSel) {
+        btSel.innerHTML = (devState.btDevices || [])
+          .map((d) => '<option value="' + esc(d.name) + '">' + esc(d.name + ' [' + d.type + ']') + '</option>')
+          .join('');
+        btSel.value = devState.btSelectedDevice || (devState.btDevices[0] && devState.btDevices[0].name) || '';
+        btSel.disabled = !devState.btEnabled;
+      }
+
+      const btStatus = document.getElementById('cnc-bt-status');
+      if (btStatus) {
+        btStatus.textContent = !devState.btEnabled
+          ? 'Bluetooth е изключен.'
+          : (devState.btConnected ? 'Конфигурирана връзка към: ' : 'Избрано устройство: ') + devState.btSelectedDevice;
+      }
+
+      const protoEl = document.getElementById('cnc-ip-proto');
+      const hostEl = document.getElementById('cnc-ip-host');
+      const portEl = document.getElementById('cnc-ip-port');
+      const ipStatus = document.getElementById('cnc-ip-status');
+      if (protoEl) protoEl.value = devState.ipProtocol || 'http';
+      if (hostEl) hostEl.value = devState.ipHost || '';
+      if (portEl) portEl.value = String(devState.ipPort || 8080);
+      if (ipStatus) {
+        ipStatus.textContent = (devState.ipConnected ? '[TARGET SET] ' : '') + (devState.ipLastStatus || '');
+      }
+
+      const qrInp = document.getElementById('cnc-qr-input');
+      const qrStatus = document.getElementById('cnc-qr-status');
+      if (qrInp && devState.lastQrValue) qrInp.value = devState.lastQrValue;
+      if (qrStatus && !cameraStream) {
+        qrStatus.textContent = devState.lastQrValue ? 'Последен QR: ' + devState.lastQrValue : 'Камерата е готова за QR сканиране.';
+      }
+
+      writeJsonStorage(DEV_STORAGE_KEY, devState);
+    }
+
+    menuBtn.addEventListener('click', () => {
+      devState.drawerOpen = !devState.drawerOpen;
+      if (!devState.drawerOpen) stopCamera();
+      renderDev();
+    });
+
+    document.getElementById('cnc-dev-close-btn').addEventListener('click', () => {
+      devState.drawerOpen = false;
+      stopCamera();
+      renderDev();
+    });
+
+    document.getElementById('cnc-bt-toggle-btn').addEventListener('click', () => {
+      devState.btEnabled = !devState.btEnabled;
+      if (!devState.btEnabled) devState.btConnected = false;
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.setBluetoothEnabled === 'function') {
+          window.AndroidBridge.setBluetoothEnabled(devState.btEnabled);
+        }
+      } catch (_) {}
+      renderDev();
+    });
+
+    document.getElementById('cnc-wifi-toggle-btn').addEventListener('click', () => {
+      devState.wifiEnabled = !devState.wifiEnabled;
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.setWifiEnabled === 'function') {
+          window.AndroidBridge.setWifiEnabled(devState.wifiEnabled);
+        }
+      } catch (_) {}
+      renderDev();
+    });
+
+    document.getElementById('cnc-bt-device-select').addEventListener('change', (ev) => {
+      devState.btSelectedDevice = ev.target.value;
+      devState.btConnected = false;
+      renderDev();
+    });
+
+    document.getElementById('cnc-bt-scan-btn').addEventListener('click', () => {
+      if (!devState.btEnabled) devState.btEnabled = true;
+      const stamp = String(Math.floor(Math.random() * 90) + 10);
+      const candidate = { id: 'bt-scan-' + stamp, name: 'CNC-Controller-BT-' + stamp, mac: '00:14:03:05:22:' + stamp, type: 'CNC Link [Demo]' };
+      if (!devState.btDevices.some((d) => d.name === candidate.name)) {
+        devState.btDevices.push(candidate);
+        devState.btSelectedDevice = candidate.name;
+      }
+      renderDev();
+    });
+
+    document.getElementById('cnc-bt-connect-btn').addEventListener('click', () => {
+      const btStatus = document.getElementById('cnc-bt-status');
+      if (!devState.btEnabled) {
+        if (btStatus) btStatus.textContent = 'Първо включете Bluetooth.';
+        return;
+      }
+      devState.btConnected = true;
+      try {
+        if (window.AndroidBridge && typeof window.AndroidBridge.connectBluetoothDevice === 'function') {
+          window.AndroidBridge.connectBluetoothDevice(devState.btSelectedDevice);
+        }
+      } catch (_) {}
+      renderDev();
+    });
+
+    document.getElementById('cnc-ip-connect-btn').addEventListener('click', () => {
+      const proto = (document.getElementById('cnc-ip-proto').value || 'http').toLowerCase().trim();
+      const host = (document.getElementById('cnc-ip-host').value || '').trim();
+      const port = Number(document.getElementById('cnc-ip-port').value || 8080);
+      if (!ALLOWED_PROTOCOLS.has(proto) || !host || !Number.isFinite(port) || port < 1 || port > 65535) {
+        devState.ipLastStatus = 'Невалиден протокол, IP/хост или порт';
+        renderDev();
+        return;
+      }
+      devState.ipProtocol = proto;
+      devState.ipHost = host;
+      devState.ipPort = port;
+      devState.ipConnected = true;
+      devState.ipLastStatus = proto + '://' + host + ':' + port;
+      renderDev();
+    });
+
+    document.getElementById('cnc-ip-disconnect-btn').addEventListener('click', () => {
+      devState.ipConnected = false;
+      devState.ipLastStatus = 'Прекъснато';
+      renderDev();
+    });
+
+    function applyQrText(rawQr) {
+      const txt = String(rawQr || '').trim();
+      if (!txt) return;
+      devState.lastQrValue = txt;
+      const endpoint = parseTargetEndpoint(txt);
+      if (endpoint) {
+        devState.ipProtocol = endpoint.proto;
+        devState.ipHost = endpoint.host;
+        devState.ipPort = endpoint.port;
+        devState.ipConnected = true;
+        devState.ipLastStatus = endpoint.proto + '://' + endpoint.host + ':' + endpoint.port;
+      } else {
+        devState.ipLastStatus = 'Прочетен QR: ' + txt.slice(0, 60);
+      }
+      renderDev();
+    }
+
+    document.getElementById('cnc-qr-start-btn').addEventListener('click', async () => {
+      const qrStatus = document.getElementById('cnc-qr-status');
+      const vid = document.getElementById('cnc-qr-video');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        if (qrStatus) qrStatus.textContent = 'Камерата не се поддържа в този контекст — въведете QR текст ръчно.';
+        return;
+      }
+      try {
+        stopCamera();
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        if (vid) {
+          vid.srcObject = cameraStream;
+          vid.style.display = 'block';
+          await vid.play();
+        }
+        if (qrStatus) qrStatus.textContent = 'Камерата е активна. Насочете към QR код...';
+        if (typeof window.BarcodeDetector === 'function') {
+          const detector = new window.BarcodeDetector({ formats: ['qr_code'] });
+          scanTimer = setInterval(async () => {
+            if (!vid || vid.readyState < 2) return;
+            try {
+              const codes = await detector.detect(vid);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                const val = codes[0].rawValue;
+                stopCamera();
+                applyQrText(val);
+              }
+            } catch (_) {}
+          }, 450);
+        }
+      } catch (err) {
+        if (qrStatus) qrStatus.textContent = 'Няма достъп до камера: ' + (err && err.message ? err.message : 'отказано разрешение');
+      }
+    });
+
+    document.getElementById('cnc-qr-stop-btn').addEventListener('click', () => {
+      stopCamera();
+      renderDev();
+    });
+
+    document.getElementById('cnc-qr-apply-btn').addEventListener('click', () => {
+      const qrInp = document.getElementById('cnc-qr-input');
+      applyQrText(qrInp ? qrInp.value : '');
+    });
+
+    document.getElementById('cnc-offline-ai-run-btn').addEventListener('click', () => {
+      const qEl = document.getElementById('cnc-offline-ai-query');
+      const resEl = document.getElementById('cnc-offline-ai-result');
+      const diag = runOfflineAiDiagnosis(qEl ? qEl.value : '', devState.offlineKb);
+      if (resEl) {
+        resEl.innerHTML =
+          '<div><b>' + esc(diag.title) + '</b></div>' +
+          '<div style="margin-top:4px;"><b>Вероятна причина:</b> ' + esc(diag.cause) + '</div>' +
+          '<div style="margin-top:4px;"><b>Решение:</b> ' + esc(diag.fix) + '</div>';
+      }
+    });
+
+    document.getElementById('cnc-offline-ai-save-btn').addEventListener('click', () => {
+      const qEl = document.getElementById('cnc-offline-ai-query');
+      const resEl = document.getElementById('cnc-offline-ai-result');
+      const raw = (qEl && qEl.value ? qEl.value : '').trim();
+      if (!raw) return;
+      const tokens = raw.toLowerCase().split(/[^a-zа-я0-9+_-]+/).filter((t) => t.length >= 2).slice(0, 6);
+      devState.offlineKb.unshift({
+        keys: tokens.length ? tokens : [raw.toLowerCase()],
+        cause: 'Потребителски офлайн казус за "' + raw + '".',
+        fix: 'Проверете състоянието на осите, контролера и комуникационния канал стъпка по стъпка и потвърдете безопасното рестартиране.'
+      });
+      writeJsonStorage(DEV_STORAGE_KEY, devState);
+      if (resEl) {
+        resEl.innerHTML = '<b>Запазено в локалната офлайн AI база:</b> ' + esc(raw);
+      }
+    });
+
+    const initialDiag = runOfflineAiDiagnosis('', devState.offlineKb);
+    const resEl = document.getElementById('cnc-offline-ai-result');
+    if (resEl) {
+      resEl.innerHTML =
+        '<div><b>' + esc(initialDiag.title) + '</b></div>' +
+        '<div style="margin-top:4px;">' + esc(initialDiag.cause) + '</div>' +
+        '<div style="margin-top:4px;opacity:0.85;">' + esc(initialDiag.fix) + '</div>';
+    }
+
+    renderDev();
+  }
+
+  const rfHost =
+    document.getElementById('cnc-settings-panel') ||
+    document.getElementById('cnc-sim-io-toolbar') ||
+    document.getElementById('cnc-set-body');
+
+  if (rfHost && !document.getElementById('cnc-rpm-feed-guard-panel')) {
+    const box = document.createElement('div');
+    box.id = 'cnc-rpm-feed-guard-panel';
+    box.style.cssText =
+      'margin-top:10px;padding-top:10px;border-top:1px dashed rgba(148,163,184,0.35);display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start;justify-content:space-between;font-size:12.5px;';
+
+    box.innerHTML =
+      '<div style="flex:1;min-width:290px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.22);">' +
+        '<div style="font-weight:700;margin-bottom:6px;color:#7dd3fc;">Калкулатор обороти и подавания (RPM / Feed)</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+          '<label style="display:flex;gap:4px;align-items:center;"><span>Vc (m/min):</span><input id="cnc-calc-vc" type="number" step="1" min="1" max="5000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+          '<label style="display:flex;gap:4px;align-items:center;"><span>Ø D (mm):</span><input id="cnc-calc-dia" type="number" step="0.1" min="0.1" max="2000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+          '<label style="display:flex;gap:4px;align-items:center;"><span>Зъби z:</span><input id="cnc-calc-teeth" type="number" step="1" min="1" max="128" style="width:56px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+          '<label style="display:flex;gap:4px;align-items:center;"><span>fz (mm):</span><input id="cnc-calc-fz" type="number" step="0.005" min="0.001" max="20" style="width:66px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+          '<button id="cnc-calc-run-btn" type="button" style="padding:4px 9px;border-radius:6px;border:1px solid rgba(56,189,248,0.55);background:rgba(56,189,248,0.2);color:#e0f2fe;font-weight:600;cursor:pointer;">Изчисли</button>' +
+        '</div>' +
+        '<div id="cnc-calc-output" style="margin-top:6px;font-weight:600;"></div>' +
+      '</div>' +
+      '<div style="flex:1;min-width:290px;padding:8px;border-radius:8px;background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.22);">' +
+        '<div style="font-weight:700;margin-bottom:6px;color:#6ee7b7;">Проверка за лимити на заготовката (Travel Guard)</div>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+          '<label style="display:flex;gap:4px;align-items:center;"><span>Max X:</span><input id="cnc-guard-maxx" type="number" min="1" max="20000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+          '<label style="display:flex;gap:4px;align-items:center;"><span>Max Y:</span><input id="cnc-guard-maxy" type="number" min="1" max="20000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+          '<label style="display:flex;gap:4px;align-items:center;"><span>Max Z:</span><input id="cnc-guard-maxz" type="number" min="1" max="20000" style="width:68px;padding:3px 6px;border-radius:5px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" /></label>' +
+          '<button id="cnc-guard-check-btn" type="button" style="padding:4px 9px;border-radius:6px;border:1px solid rgba(52,211,153,0.55);background:rgba(52,211,153,0.2);color:#d1fae5;font-weight:600;cursor:pointer;">Провери лимити</button>' +
+        '</div>' +
+        '<div id="cnc-guard-output" style="margin-top:6px;font-weight:600;"></div>' +
+      '</div>';
+
+    rfHost.appendChild(box);
+
+    function renderRf() {
+      const sf = computeSpeedsAndFeeds(rfCfg);
+      const guard = checkStockLimits(rfCfg);
+      const vcEl = document.getElementById('cnc-calc-vc');
+      const diaEl = document.getElementById('cnc-calc-dia');
+      const tEl = document.getElementById('cnc-calc-teeth');
+      const fzEl = document.getElementById('cnc-calc-fz');
+      const mxEl = document.getElementById('cnc-guard-maxx');
+      const myEl = document.getElementById('cnc-guard-maxy');
+      const mzEl = document.getElementById('cnc-guard-maxz');
+      const calcOut = document.getElementById('cnc-calc-output');
+      const guardOut = document.getElementById('cnc-guard-output');
+
+      if (vcEl) vcEl.value = String(sf.vc);
+      if (diaEl) diaEl.value = String(sf.dia);
+      if (tEl) tEl.value = String(sf.teeth);
+      if (fzEl) fzEl.value = String(sf.fz);
+      if (mxEl) mxEl.value = String(guard.maxX);
+      if (myEl) myEl.value = String(guard.maxY);
+      if (mzEl) mzEl.value = String(guard.maxZ);
+
+      if (calcOut) {
+        calcOut.innerHTML =
+          'Обороти S: <span style="color:#7dd3fc;">' + esc(sf.rpm) + ' RPM</span> | ' +
+          'Подаване F: <span style="color:#6ee7b7;">' + esc(sf.feedRate) + ' mm/min</span>';
+      }
+
+      if (guardOut) {
+        if (guard.ok) {
+          guardOut.innerHTML =
+            '<span style="color:#6ee7b7;">OK — Заготовката (' +
+            esc(guard.stockW + '×' + guard.stockD + '×' + guard.stockH) +
+            ' mm) е в рамките на лимитите (' +
+            esc(guard.maxX + '×' + guard.maxY + '×' + guard.maxZ) +
+            ' mm).</span>';
+        } else {
+          guardOut.innerHTML =
+            '<span style="color:#fca5a5;">ВНИМАНИЕ — Надвишени лимити: ' +
+            esc(guard.violations.join(', ')) +
+            '</span>';
+        }
+      }
+
+      writeJsonStorage(RF_STORAGE_KEY, rfCfg);
+    }
+
+    function bindRf(id, fn) {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener('change', (ev) => { fn(ev.target.value); renderRf(); });
+    }
+
+    bindRf('cnc-calc-vc', (v) => { rfCfg.vc = posNum(v, 140, 1, 5000); });
+    bindRf('cnc-calc-dia', (v) => { rfCfg.dia = posNum(v, 12, 0.1, 2000); });
+    bindRf('cnc-calc-teeth', (v) => { rfCfg.teeth = Math.round(posNum(v, 4, 1, 128)); });
+    bindRf('cnc-calc-fz', (v) => { rfCfg.fz = posNum(v, 0.08, 0.001, 20); });
+    bindRf('cnc-guard-maxx', (v) => { rfCfg.maxX = posNum(v, 600, 1, 20000); });
+    bindRf('cnc-guard-maxy', (v) => { rfCfg.maxY = posNum(v, 450, 1, 20000); });
+    bindRf('cnc-guard-maxz', (v) => { rfCfg.maxZ = posNum(v, 400, 1, 20000); });
+
+    const calcBtn = document.getElementById('cnc-calc-run-btn');
+    if (calcBtn) calcBtn.addEventListener('click', renderRf);
+    const guardBtn = document.getElementById('cnc-guard-check-btn');
+    if (guardBtn) guardBtn.addEventListener('click', renderRf);
+
+    ['cnc-stock-w', 'cnc-stock-d', 'cnc-stock-h'].forEach((id) => {
+      const stockEl = document.getElementById(id);
+      if (stockEl) stockEl.addEventListener('change', renderRf);
+    });
+
+    renderRf();
+  }
 }
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => setTimeout(mountRpmFeedAndGuard, 350));
+  document.addEventListener('DOMContentLoaded', mountAllReviewHardenedExtensions, { once: true });
 } else {
-  setTimeout(mountRpmFeedAndGuard, 350);
+  mountAllReviewHardenedExtensions();
 }
 })();</script></body></html>

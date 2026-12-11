@@ -233,3 +233,24 @@ console.log('Next suite check passed.');
   if (!__htmlRf.includes("cnc-guard-check-btn")) throw new Error("Missing stock travel guard button");
   console.log("RPM/Feed & Travel Guard checks passed.");
 })();
+
+// --- Review Hardened Extensions Checks ---
+(function(){
+  const __fsRev = require("node:fs");
+  const __pathRev = require("node:path");
+  const __htmlRev = __fsRev.readFileSync(__pathRev.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  const requiredTokens = [
+    "cnc-review-hardened-ext",
+    "cnc-open-materializr-btn",
+    "cnc-open-anything-llm-btn",
+    "cnc-open-machining-calc-btn",
+    "cnc-sidemenu-calc-btn",
+    "cnc-sidemenu-device-btn",
+    "cnc-rpm-feed-guard-panel",
+    "visibilitychange"
+  ];
+  requiredTokens.forEach((tok) => {
+    if (!__htmlRev.includes(tok)) throw new Error("Missing hardened token: " + tok);
+  });
+  console.log("Review hardened extensions checks passed.");
+})();
