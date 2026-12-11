@@ -70,3 +70,67 @@ function ui(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ui);else ui();
 })();
+
+
+window.CNC_API_CONFIG = window.CNC_API_CONFIG || { version: 1, source: 'freellmapi', keys: [] };
+
+window.cncSetLocalKeysJson = function(rawJson) {
+  try {
+    const parsed = typeof rawJson === 'string' ? JSON.parse(rawJson) : rawJson;
+    if (parsed && Array.isArray(parsed.keys)) {
+      window.CNC_API_CONFIG = parsed;
+      try { localStorage.setItem('cnc_api_keys_json', JSON.stringify(parsed)); } catch (e) {}
+      return true;
+    }
+  } catch (e) {}
+  return false;
+};
+
+window.cncGetKeysByPlatform = function(platform) {
+  const list = (window.CNC_API_CONFIG && Array.isArray(window.CNC_API_CONFIG.keys)) ? window.CNC_API_CONFIG.keys : [];
+  if (!platform) return list;
+  const target = String(platform).toLowerCase();
+  return list.filter(k => String(k.platform || '').toLowerCase() === target);
+};
+
+window.cncOfflineFallback = function(promptText, reason) {
+  const txt = String(promptText || '');
+  const codes = txt.match(/\b[A-Z]{1,3}[-_]?\d{2,6}\b/g) || [];
+  const uniqueCodes = [...new Set(codes)].slice(0, 10);
+  let out = '[Офлайн режим на анализатора]';
+  if (reason) out += ' (' + reason + ')';
+  out += '\n';
+  if (uniqueCodes.length) out += 'Открити кодове/аларми: ' + uniqueCodes.join(', ') + '\n';
+  if (typeof window.cncOfflineAI === 'function') {
+    try {
+      const z = window.cncOfflineAI(txt);
+      if (z && typeof z === 'object') {
+        if (z.title) out += 'Заглавие: ' + z.title + '\n';
+        if (z.cause) out += 'Възможна причина: ' + z.cause + '\n';
+        if (z.fix) out += 'Препоръчително действие: ' + z.fix + '\n';
+      } else if (z) {
+        out += String(z) + '\n';
+      }
+    } catch (e) {
+      out += 'Офлайн модулът върна грешка: ' + (e && e.message ? e.message : e) + '\n';
+    }
+  }
+  if (!txt.trim()) {
+    out += 'Няма подаден текст или данни за анализ.';
+  } else {
+    out += 'Провери активните параметри, координати, инструменти (T/D), обороти (S) и подавания (F), както и алармите по управлението.';
+  }
+  return out.trim();
+};
+
+(function initLocalKeys() {
+  try {
+    const saved = localStorage.getItem('cnc_api_keys_json');
+    if (saved && window.cncSetLocalKeysJson(saved)) return;
+  } catch (e) {}
+  if (typeof fetch === 'function') {
+    fetch('local_keys.json').then(r => r.ok ? r.json() : null).then(j => {
+      if (j && Array.isArray(j.keys)) window.CNC_API_CONFIG = j;
+    }).catch(() => {});
+  }
+})();
