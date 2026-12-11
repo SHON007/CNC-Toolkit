@@ -3322,4 +3322,346 @@ if (document.readyState === 'loading') {
 } else {
   setTimeout(mountSettingsMenu, 160);
 }
+})();</script><script id="cnc-sim-io-ext">(function(){
+const IO_STORAGE_KEY = 'cnc_toolkit_sim_io_v1';
+const DEFAULTS = {
+  simMode: 'vmc-3d',
+  cameraView: 'iso-3d',
+  wireframe: false,
+  stockW: 250,
+  stockD: 250,
+  stockH: 50,
+  stockMaterial: 'steel'
+};
+
+function esc(v) {
+  return String(v == null ? '' : v)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function clampNum(val, fallback, min, max) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
+}
+
+function loadExt() {
+  try {
+    const raw = window.localStorage ? window.localStorage.getItem(IO_STORAGE_KEY) : null;
+    if (!raw) return Object.assign({}, DEFAULTS);
+    const parsed = JSON.parse(raw);
+    return Object.assign({}, DEFAULTS, parsed && typeof parsed === 'object' ? parsed : {});
+  } catch (_) {
+    return Object.assign({}, DEFAULTS);
+  }
+}
+
+function saveExt(cfg) {
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem(IO_STORAGE_KEY, JSON.stringify(cfg));
+    }
+  } catch (_) {}
+}
+
+function collectAllSettingsSnapshot(extState) {
+  const out = {
+    exportedAt: new Date().toISOString(),
+    app: 'CNC-Toolkit',
+    simulationAndView: Object.assign({}, extState),
+    uiControls: {}
+  };
+  ['cnc-set-lang', 'cnc-set-font', 'cnc-set-ctrl', 'cnc-set-theme', 'cnc-set-axes', 'cnc-set-view', 'cnc-set-compact'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    out.uiControls[id] = el.type === 'checkbox' ? Boolean(el.checked) : el.value;
+  });
+  return out;
+}
+
+function applyImportedSettingsSnapshot(data, extState) {
+  if (!data || typeof data !== 'object') return false;
+  const sim = data.simulationAndView && typeof data.simulationAndView === 'object' ? data.simulationAndView : data;
+  if (typeof sim.simMode === 'string') extState.simMode = sim.simMode;
+  if (typeof sim.cameraView === 'string') extState.cameraView = sim.cameraView;
+  if (typeof sim.wireframe === 'boolean') extState.wireframe = sim.wireframe;
+  if (sim.stockW !== undefined) extState.stockW = clampNum(sim.stockW, extState.stockW, 10, 5000);
+  if (sim.stockD !== undefined) extState.stockD = clampNum(sim.stockD, extState.stockD, 10, 5000);
+  if (sim.stockH !== undefined) extState.stockH = clampNum(sim.stockH, extState.stockH, 1, 2000);
+  if (typeof sim.stockMaterial === 'string') extState.stockMaterial = sim.stockMaterial;
+
+  const ctrlMap = data.uiControls && typeof data.uiControls === 'object' ? data.uiControls : {};
+  Object.keys(ctrlMap).forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (el.type === 'checkbox') {
+      el.checked = Boolean(ctrlMap[id]);
+    } else {
+      el.value = String(ctrlMap[id]);
+    }
+    el.dispatchEvent(new Event('change'));
+  });
+  return true;
+}
+
+function triggerJsonDownload(filename, payload) {
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+    if (a.parentElement) a.parentElement.removeChild(a);
+  }, 150);
+}
+
+function collectAnalysisExport(extState) {
+  const texts = {};
+  ['cnc-set-status', 'cnc-sim-io-badge'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) texts[id] = (el.textContent || '').trim();
+  });
+
+  const codeInputs = Array.from(document.querySelectorAll('textarea, pre, code'))
+    .map((el) => (el.value !== undefined && el.tagName === 'TEXTAREA' ? el.value : (el.textContent || '')))
+    .filter((t) => t && t.trim().length > 0)
+    .slice(0, 5);
+
+  return {
+    exportedAt: new Date().toISOString(),
+    app: 'CNC-Toolkit',
+    type: 'analysis-and-simulation-report',
+    settings: collectAllSettingsSnapshot(extState),
+    statusSummary: texts,
+    sampleBuffers: codeInputs
+  };
+}
+
+function mountSimAndIoExtensions() {
+  const parentPanel = document.getElementById('cnc-settings-panel');
+  if (!parentPanel || document.getElementById('cnc-sim-io-toolbar')) return;
+
+  const state = loadExt();
+
+  const bar = document.createElement('div');
+  bar.id = 'cnc-sim-io-toolbar';
+  bar.style.cssText = 'margin-top:10px;padding-top:10px;border-top:1px dashed rgba(148,163,184,0.35);display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;';
+
+  bar.innerHTML =
+    '<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">' +
+      '<label style="display:flex;gap:5px;align-items:center;">' +
+        '<span>Симулация:</span>' +
+        '<select id="cnc-sim-mode-select" style="padding:4px 8px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+          '<option value="vmc-3d">VMC 3D Фреза</option>' +
+          '<option value="lathe-xz">CNC Lathe (X / Z)</option>' +
+          '<option value="cad-wireframe">CAD Wireframe / 3D</option>' +
+        '</select>' +
+      '</label>' +
+      '<label style="display:flex;gap:5px;align-items:center;">' +
+        '<span>Изглед / Камера:</span>' +
+        '<select id="cnc-cam-view-select" style="padding:4px 8px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+          '<option value="iso-3d">Изометричен 3D</option>' +
+          '<option value="top-xy">Отгоре (XY)</option>' +
+          '<option value="front-xz">Отпред (XZ)</option>' +
+          '<option value="side-yz">Страничен (YZ)</option>' +
+          '<option value="outside">Машина (Outside)</option>' +
+          '<option value="door">Врата / Детайл (Door)</option>' +
+          '<option value="tool-tcp">Инструмент / TCP (Tool)</option>' +
+        '</select>' +
+      '</label>' +
+      '<label style="display:flex;gap:4px;align-items:center;">' +
+        '<span>W:</span>' +
+        '<input id="cnc-stock-w" type="number" min="10" max="5000" style="width:66px;padding:4px 6px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
+      '</label>' +
+      '<label style="display:flex;gap:4px;align-items:center;">' +
+        '<span>D:</span>' +
+        '<input id="cnc-stock-d" type="number" min="10" max="5000" style="width:66px;padding:4px 6px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
+      '</label>' +
+      '<label style="display:flex;gap:4px;align-items:center;">' +
+        '<span>H:</span>' +
+        '<input id="cnc-stock-h" type="number" min="1" max="2000" style="width:62px;padding:4px 6px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);" />' +
+      '</label>' +
+      '<label style="display:flex;gap:5px;align-items:center;">' +
+        '<span>Материал:</span>' +
+        '<select id="cnc-stock-mat" style="padding:4px 8px;border-radius:6px;background:#0b1120;color:#fff;border:1px solid rgba(148,163,184,0.35);">' +
+          '<option value="steel">Steel (Стомана)</option>' +
+          '<option value="alu">Aluminum (Алуминий)</option>' +
+          '<option value="brass">Brass (Месинг)</option>' +
+          '<option value="ti">Titanium (Титан)</option>' +
+        '</select>' +
+      '</label>' +
+      '<label style="display:flex;gap:5px;align-items:center;cursor:pointer;">' +
+        '<input id="cnc-wireframe-cb" type="checkbox" />' +
+        '<span>Wireframe</span>' +
+      '</label>' +
+    '</div>' +
+    '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+      '<button id="cnc-export-settings-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(56,189,248,0.5);background:rgba(56,189,248,0.16);color:#7dd3fc;cursor:pointer;">Експорт настройки (JSON)</button>' +
+      '<button id="cnc-import-settings-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(148,163,184,0.4);background:rgba(148,163,184,0.12);color:#e2e8f0;cursor:pointer;">Импорт настройки (JSON)</button>' +
+      '<button id="cnc-export-analysis-btn" type="button" style="padding:5px 10px;border-radius:6px;border:1px solid rgba(52,211,153,0.5);background:rgba(52,211,153,0.16);color:#6ee7b7;font-weight:600;cursor:pointer;">Експорт анализ / данни</button>' +
+      '<input id="cnc-import-settings-file" type="file" accept=".json,application/json" style="display:none;" />' +
+    '</div>' +
+    '<div id="cnc-sim-io-badge" style="width:100%;font-size:12px;opacity:0.86;"></div>';
+
+  parentPanel.appendChild(bar);
+
+  const syncUi = () => {
+    const mSel = document.getElementById('cnc-sim-mode-select');
+    const cSel = document.getElementById('cnc-cam-view-select');
+    const wInp = document.getElementById('cnc-stock-w');
+    const dInp = document.getElementById('cnc-stock-d');
+    const hInp = document.getElementById('cnc-stock-h');
+    const matSel = document.getElementById('cnc-stock-mat');
+    const wfCb = document.getElementById('cnc-wireframe-cb');
+    const badge = document.getElementById('cnc-sim-io-badge');
+
+    if (mSel) mSel.value = state.simMode;
+    if (cSel) cSel.value = state.cameraView;
+    if (wInp) wInp.value = String(state.stockW);
+    if (dInp) dInp.value = String(state.stockD);
+    if (hInp) hInp.value = String(state.stockH);
+    if (matSel) matSel.value = state.stockMaterial;
+    if (wfCb) wfCb.checked = Boolean(state.wireframe);
+
+    document.documentElement.setAttribute('data-cnc-sim-mode', state.simMode);
+    document.documentElement.setAttribute('data-cnc-camera-view', state.cameraView);
+    document.documentElement.setAttribute('data-cnc-wireframe', state.wireframe ? '1' : '0');
+
+    const simViewSel = document.getElementById('cnc-3d-view-select');
+    const mappedView = ['iso-3d', 'top-xy', 'front-xz', 'side-yz', 'tcp-focus'].includes(state.cameraView)
+      ? state.cameraView
+      : (state.cameraView === 'tool-tcp' ? 'tcp-focus' : 'iso-3d');
+    if (simViewSel && simViewSel.value !== mappedView) {
+      simViewSel.value = mappedView;
+      simViewSel.dispatchEvent(new Event('change'));
+    }
+
+    if (badge) {
+      badge.innerHTML =
+        'Режим: <b>' + esc(state.simMode) + '</b> | ' +
+        'Камера: <b>' + esc(state.cameraView) + '</b> | ' +
+        'Заготовка: <b>' + esc(state.stockW) + '×' + esc(state.stockD) + '×' + esc(state.stockH) + ' mm</b> | ' +
+        'Материал: <b>' + esc(state.stockMaterial) + '</b> | ' +
+        'Wireframe: <b>' + (state.wireframe ? 'ON' : 'OFF') + '</b>';
+    }
+
+    saveExt(state);
+  };
+
+  const bind = (id, evName, fn) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener(evName, (ev) => {
+      fn(ev.target);
+      syncUi();
+    });
+  };
+
+  bind('cnc-sim-mode-select', 'change', (t) => { state.simMode = t.value || 'vmc-3d'; });
+  bind('cnc-cam-view-select', 'change', (t) => { state.cameraView = t.value || 'iso-3d'; });
+  bind('cnc-stock-w', 'change', (t) => { state.stockW = clampNum(t.value, 250, 10, 5000); });
+  bind('cnc-stock-d', 'change', (t) => { state.stockD = clampNum(t.value, 250, 10, 5000); });
+  bind('cnc-stock-h', 'change', (t) => { state.stockH = clampNum(t.value, 50, 1, 2000); });
+  bind('cnc-stock-mat', 'change', (t) => { state.stockMaterial = t.value || 'steel'; });
+  bind('cnc-wireframe-cb', 'change', (t) => { state.wireframe = Boolean(t.checked); });
+
+  const expSetBtn = document.getElementById('cnc-export-settings-btn');
+  if (expSetBtn) {
+    expSetBtn.addEventListener('click', () => {
+      triggerJsonDownload('cnc-toolkit-settings.json', collectAllSettingsSnapshot(state));
+    });
+  }
+
+  const impSetBtn = document.getElementById('cnc-import-settings-btn');
+  const impFileEl = document.getElementById('cnc-import-settings-file');
+  if (impSetBtn && impFileEl) {
+    impSetBtn.addEventListener('click', () => impFileEl.click());
+    impFileEl.addEventListener('change', (ev) => {
+      const file = ev.target && ev.target.files && ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result || '{}'));
+          if (applyImportedSettingsSnapshot(parsed, state)) {
+            syncUi();
+          }
+        } catch (_) {}
+      };
+      reader.readAsText(file, 'utf8');
+      impFileEl.value = '';
+    });
+  }
+
+  const expAnaBtn = document.getElementById('cnc-export-analysis-btn');
+  if (expAnaBtn) {
+    expAnaBtn.addEventListener('click', () => {
+      triggerJsonDownload('cnc-toolkit-analysis.json', collectAnalysisExport(state));
+    });
+  }
+
+  syncUi();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(mountSimAndIoExtensions, 220));
+} else {
+  setTimeout(mountSimAndIoExtensions, 220);
+}
+})();</script><script id="cnc-materializr-btn-ext">(function(){
+const MATERIALIZR_URL = 'https://github.com/materializr-cad/materializr';
+
+function mountMaterializrButton() {
+  if (document.getElementById('cnc-open-materializr-btn')) return;
+
+  const host =
+    document.getElementById('cnc-sim-io-toolbar') ||
+    document.getElementById('cnc-set-body') ||
+    document.getElementById('cnc-settings-panel');
+
+  if (!host) return;
+
+  const btn = document.createElement('button');
+  btn.id = 'cnc-open-materializr-btn';
+  btn.type = 'button';
+  btn.textContent = 'Materializr CAD';
+  btn.title = MATERIALIZR_URL;
+  btn.style.cssText =
+    'padding:5px 10px;border-radius:6px;border:1px solid rgba(251,191,36,0.55);background:rgba(251,191,36,0.16);color:#fde68a;font-weight:600;cursor:pointer;';
+
+  btn.addEventListener('click', () => {
+    try {
+      const win = window.open(MATERIALIZR_URL, '_blank', 'noopener,noreferrer');
+      if (win) {
+        win.opener = null;
+        return;
+      }
+    } catch (_) {}
+
+    const a = document.createElement('a');
+    a.href = MATERIALIZR_URL;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      if (a.parentElement) a.parentElement.removeChild(a);
+    }, 150);
+  });
+
+  host.appendChild(btn);
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(mountMaterializrButton, 260));
+} else {
+  setTimeout(mountMaterializrButton, 260);
+}
 })();</script></body></html>

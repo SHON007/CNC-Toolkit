@@ -171,3 +171,27 @@ console.log('Next suite check passed.');
   if (!__htmlSet.includes("cnc-set-view")) throw new Error("Missing view selector");
   console.log("Settings menu checks passed.");
 })();
+
+// --- Sim & IO Extensions Checks ---
+(function(){
+  const __fsIo = require("node:fs");
+  const __pathIo = require("node:path");
+  const __htmlIo = __fsIo.readFileSync(__pathIo.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  if (!__htmlIo.includes("cnc-sim-io-toolbar")) throw new Error("Missing cnc-sim-io-toolbar");
+  if (!__htmlIo.includes("cnc-export-settings-btn")) throw new Error("Missing export settings button");
+  if (!__htmlIo.includes("cnc-import-settings-btn")) throw new Error("Missing import settings button");
+  if (!__htmlIo.includes("cnc-export-analysis-btn")) throw new Error("Missing export analysis button");
+  if (!__htmlIo.includes("cnc-sim-mode-select")) throw new Error("Missing simulation mode selector");
+  if (!__htmlIo.includes("cnc-cam-view-select")) throw new Error("Missing camera view selector");
+  console.log("Sim & IO extensions checks passed.");
+})();
+
+// --- Materializr Button Checks ---
+(function(){
+  const __fsMat = require("node:fs");
+  const __pathMat = require("node:path");
+  const __htmlMat = __fsMat.readFileSync(__pathMat.resolve(process.cwd(), "app/src/main/assets/index.html"), "utf8");
+  if (!__htmlMat.includes("cnc-open-materializr-btn")) throw new Error("Missing Materializr button");
+  if (!__htmlMat.includes("https://github.com/materializr-cad/materializr")) throw new Error("Missing Materializr URL");
+  console.log("Materializr button checks passed.");
+})();
