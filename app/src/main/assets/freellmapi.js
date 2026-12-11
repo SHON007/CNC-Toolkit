@@ -543,3 +543,188 @@ window.cncOfflineGeneratePlan = function(promptText) {
     window.cncLocalAgentDb.add(entry);
   }
 })();
+
+
+window.cncBuildUsbDiagScript = function(machineHint) {
+  const mach = String(machineHint || (document.getElementById('mach') && document.getElementById('mach').value) || 'CNC Machine').trim();
+  const batScript = [
+    '@echo off',
+    'chcp 65001 >nul',
+    'set "ROOT=%~dp0"',
+    'set "OUT=%ROOT%cnc_diag_log.txt"',
+    'set "JSON_OUT=%ROOT%cnc_diag_report.json"',
+    'echo === CNC TOOLKIT DIAGNOSTIC LOG === > "%OUT%"',
+    'echo Timestamp: %DATE% %TIME% >> "%OUT%"',
+    'echo MachineHint: ' + mach + ' >> "%OUT%"',
+    'echo ComputerName: %COMPUTERNAME% >> "%OUT%"',
+    'echo UserName: %USERNAME% >> "%OUT%"',
+    'echo --- G-CODE / NC / LOG FILES ON DRIVE --- >> "%OUT%"',
+    'for %%E in (nc mp f h txt log tap gcode) do (',
+    '  for /r "%ROOT%" %%F in (*.%%E) do (',
+    '    if /I not "%%~nxF"=="cnc_diag_log.txt" (',
+    '      echo [FILE] %%~fF (%%~zF bytes) >> "%OUT%"',
+    '      findstr /I /N "alarm fault err g0 g1 g2 g3 g54 g90 g91 m02 m30" "%%~fF" 2>nul | head -n 40 >> "%OUT%"',
+    '    )',
+    '  )',
+    ')',
+    'echo {"source":"cnc-usb-diag","machine":' + JSON.stringify(mach) + ',"generatedAt":"' + '%DATE% %TIME%' + '","logFile":"cnc_diag_log.txt"} > "%JSON_OUT%"',
+    'echo Готово! Логът е записан в %OUT% и %JSON_OUT%',
+    'pause'
+  ].join('\r\n');
+
+  const shScript = [
+    '#!/usr/bin/env bash',
+    'set -euo pipefail',
+    'DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"',
+    'OUT="$DIR/cnc_diag_log.txt"',
+    'JSON_OUT="$DIR/cnc_diag_report.json"',
+    '{"echo === CNC TOOLKIT DIAGNOSTIC LOG ==="; date -Iseconds; echo "MachineHint: ' + mach.replace('"', '') + '"; uname -a; find "$DIR" -maxdepth 3 -type f \( -name "*.nc" -o -name "*.mpf" -o -name "*.spf" -o -name "*.log" -o -name "*.txt" \) ! -name "cnc_diag_log.txt" -exec head -n 50 {} + 2>/dev/null || true;} > "$OUT"',
+    'printf '{"source":"cnc-usb-diag","machine":%s,"logFile":"cnc_diag_log.txt"}\n' ' + JSON.stringify(mach) + ' > "$JSON_OUT"',
+    'echo "Готово: $OUT"'
+  ].join('\n');
+
+  return { batScript, shScript };
+};
+
+window.cncDownloadTextFile = function(filename, content) {
+  if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') return;
+  try {
+    const blob = new Blob([String(content || '')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+  } catch (e) {}
+};
+
+window.cncIngestUsbDiagLog = async function(rawContent) {
+  const txt = String(rawContent || '').trim();
+  if (!txt) return 'Празен лог файл от флашката.';
+
+  let parsedObj = null;
+  if (txt.startsWith('{')) {
+    try { parsedObj = JSON.parse(txt); } catch (e) { parsedObj = null; }
+  }
+
+  const codes = typeof window.cncExtractCodes === 'function'
+    ? window.cncExtractCodes(txt)
+    : (txt.toUpperCase().match(/\b[A-Z]{0,4}[-_]?\d{2,6}[A-Z]?\b/g) || []);
+
+  const dbHits = (window.cncLocalAgentDb && typeof window.cncLocalAgentDb.search === 'function')
+    ? window.cncLocalAgentDb.search(codes.slice(0, 8).join(' ') || txt.slice(0, 200)).slice(0, 4)
+    : [];
+
+  const learned = typeof window.cncSelfLearningAnalyze === 'function'
+    ? window.cncSelfLearningAnalyze(txt.slice(0, 1200))
+    : null;
+
+  const summaryPrompt = [
+    'Анализирай следния CNC диагностичен лог от USB флашка:',
+    'Открити кодове: ' + (codes.slice(0, 25).join(', ') || 'няма'),
+    parsedObj ? ('JSON метаданни: ' + JSON.stringify(parsedObj).slice(0, 400)) : '',
+    'Фрагмент от лога:
+' + txt.slice(0, 2500)
+  ].filter(Boolean).join('
+');
+
+  let onlineOrOfflineResult = '';
+  if (typeof window.askAI === 'function') {
+    const qInput = document.getElementById('q2') || document.getElementById('an') || document.getElementById('code');
+    if (qInput && 'value' in qInput) {
+      qInput.value = summaryPrompt;
+    }
+  }
+
+  if (typeof window.cncOfflineFallback === 'function') {
+    onlineOrOfflineResult = window.cncOfflineFallback(summaryPrompt, 'USB лог анализ');
+  } else if (typeof window.cncOfflineGeneratePlan === 'function') {
+    onlineOrOfflineResult = window.cncOfflineGeneratePlan(summaryPrompt);
+  }
+
+  const lines = [
+    '[USB Флашка • Диагностичен лог анализ]',
+    'Открити кодове/команди (' + codes.length + '): ' + (codes.slice(0, 20).join(', ') || 'няма'),
+    dbHits.length ? ('Съвпадения в локалната база/библиотека (' + dbHits.length + '): ' + dbHits.map(x => x.title).join(' | ')) : 'Локална библиотека: без пряко съвпадение по ключова дума',
+    learned && learned.learnedMatch ? ('Самообучен случай: ' + learned.title + ' -> ' + learned.fix) : '',
+    '',
+    onlineOrOfflineResult
+  ].filter(Boolean);
+
+  return lines.join('
+');
+};
+
+(function bindUsbFlashDiagnosticControls() {
+  if (typeof document === 'undefined') return;
+
+  function ensureFileInput() {
+    let inp = document.getElementById('cnc-usb-log-file-input');
+    if (!inp) {
+      inp = document.createElement('input');
+      inp.id = 'cnc-usb-log-file-input';
+      inp.type = 'file';
+      inp.accept = '.txt,.log,.json,.csv,.nc,.mpf,.spf';
+      inp.style.display = 'none';
+      inp.onchange = async () => {
+        const file = inp.files && inp.files[0];
+        if (!file) return;
+        const text = await file.text();
+        const report = await window.cncIngestUsbDiagLog(text);
+        const box = document.getElementById('ao2') || document.getElementById('aa') || document.getElementById('ao');
+        if (box) box.textContent = report;
+        inp.value = '';
+      };
+      document.body.appendChild(inp);
+    }
+    return inp;
+  }
+
+  function attachUsbControls() {
+    const anchor = document.getElementById('cnc-save-plan-btn') || document.getElementById('cnc-offline-gen-btn') || document.getElementById('asave');
+    if (!anchor || !anchor.parentElement) return;
+
+    if (!document.getElementById('cnc-usb-diag-btn')) {
+      const scriptBtn = document.createElement('button');
+      scriptBtn.id = 'cnc-usb-diag-btn';
+      scriptBtn.type = 'button';
+      scriptBtn.textContent = 'Скрипт за флашка (.bat + .sh)';
+      scriptBtn.style.cssText = 'margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:6px;border:1px solid rgba(167,139,250,0.6);background:#2e1065;color:#ede9fe;font-weight:600;cursor:pointer;';
+      scriptBtn.onclick = () => {
+        const bundle = window.cncBuildUsbDiagScript();
+        window.cncDownloadTextFile('cnc_diag_collect.bat', bundle.batScript);
+        setTimeout(() => window.cncDownloadTextFile('cnc_diag_collect.sh', bundle.shScript), 250);
+        const box = document.getElementById('ao2') || document.getElementById('aa') || document.getElementById('ao');
+        if (box) {
+          box.textContent = [
+            'Сгенерирани са файловете за флашката: cnc_diag_collect.bat и cnc_diag_collect.sh.',
+            '1) Качи ги на USB флашката (ако флашката е на телефона през OTG, премести свалените файлове в нея).',
+            '2) Вкарай флашката в CNC системата/компютъра и пусни скрипта — той създава cnc_diag_log.txt и cnc_diag_report.json.',
+            '3) Върни флашката на телефона и натисни "Прочети лог от флашка".'
+          ].join('\n');
+        }
+      };
+      anchor.insertAdjacentElement('afterend', scriptBtn);
+    }
+
+    const afterScript = document.getElementById('cnc-usb-diag-btn') || anchor;
+    if (!document.getElementById('cnc-usb-import-log-btn') && afterScript.parentElement) {
+      const impBtn = document.createElement('button');
+      impBtn.id = 'cnc-usb-import-log-btn';
+      impBtn.type = 'button';
+      impBtn.textContent = 'Прочети лог от флашка';
+      impBtn.style.cssText = 'margin-top:8px;margin-left:6px;padding:6px 12px;border-radius:6px;border:1px solid rgba(56,189,248,0.6);background:#0c4a6e;color:#e0f2fe;font-weight:600;cursor:pointer;';
+      impBtn.onclick = () => {
+        const inp = ensureFileInput();
+        inp.click();
+      };
+      afterScript.insertAdjacentElement('afterend', impBtn);
+    }
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', attachUsbControls);
+  else attachUsbControls();
+})();
