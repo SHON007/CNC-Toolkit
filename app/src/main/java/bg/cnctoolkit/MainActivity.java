@@ -240,9 +240,6 @@ public class MainActivity extends Activity {
                 return false;
             }
         }
-        }
-        }
-
         @JavascriptInterface
         public void showNotification(final String title, final String body) {
             runOnUiThread(() -> {
@@ -530,3 +527,6 @@ public class MainActivity extends Activity {
         return false;
     
 
+
+    }
+}
