@@ -471,6 +471,8 @@ public class MainActivity extends Activity {
         this.pendingSafBytes = bytes;
         runOnUiThread(() -> {
             try {
+                android.util.Log.d("CNC_USB", "Launching SAF picker for " + safeName);
+                android.widget.Toast.makeText(MainActivity.this, "Избери папка на USB флашката за " + safeName, android.widget.Toast.LENGTH_LONG).show();
                 android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
                 intent.addFlags(
                     android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -479,7 +481,9 @@ public class MainActivity extends Activity {
                     | android.content.Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
                 );
                 startActivityForResult(intent, REQ_USB_SAF_TREE);
-            } catch (Exception ignored) {
+            } catch (Exception e) {
+                android.util.Log.e("CNC_USB", "SAF picker error", e);
+                android.widget.Toast.makeText(MainActivity.this, "Грешка при отваряне на избор на папка: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
             }
         });
     }
