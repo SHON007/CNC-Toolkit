@@ -176,6 +176,39 @@ public class MainActivity extends Activity {
             return false;
         }
 
+        @JavascriptInterface
+        public boolean writeUsbFile(String fileName, String content) {
+            if (fileName == null || fileName.trim().isEmpty()) return false;
+            String safeName = new java.io.File(fileName).getName();
+            java.io.File targetDir = null;
+            java.io.File storageRoot = new java.io.File("/storage");
+            java.io.File[] dirs = storageRoot.listFiles();
+            if (dirs != null) {
+                for (java.io.File d : dirs) {
+                    if (d != null && d.isDirectory() && d.canWrite()) {
+                        String name = d.getName();
+                        if (!"emulated".equals(name) && !"self".equals(name)) {
+                            targetDir = d;
+                            break;
+                        }
+                    }
+                }
+            }
+            if (targetDir == null) {
+                targetDir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "CNC-Toolkit");
+                if (!targetDir.exists()) targetDir.mkdirs();
+            }
+            try {
+                java.io.File outFile = new java.io.File(targetDir, safeName);
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
+                    fos.write((content != null ? content : "").getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                }
+                return outFile.exists() && outFile.length() >= 0;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
                 @JavascriptInterface
         public void showNotification(final String title, final String body) {
             runOnUiThread(() -> {
