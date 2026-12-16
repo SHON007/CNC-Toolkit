@@ -240,24 +240,10 @@ public class MainActivity extends Activity {
                 return false;
             }
         }
-                }
-            }
-            if (targetDir == null) {
-                targetDir = new java.io.File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS), "CNC-Toolkit");
-                if (!targetDir.exists()) targetDir.mkdirs();
-            }
-            try {
-                java.io.File outFile = new java.io.File(targetDir, safeName);
-                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
-                    fos.write((content != null ? content : "").getBytes(java.nio.charset.StandardCharsets.UTF_8));
-                }
-                return outFile.exists() && outFile.length() >= 0;
-            } catch (Exception e) {
-                return false;
-            }
+        }
         }
 
-                @JavascriptInterface
+        @JavascriptInterface
         public void showNotification(final String title, final String body) {
             runOnUiThread(() -> {
                 try {
