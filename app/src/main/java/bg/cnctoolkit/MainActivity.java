@@ -180,18 +180,61 @@ public class MainActivity extends Activity {
         public boolean writeUsbFile(String fileName, String content) {
             if (fileName == null || fileName.trim().isEmpty()) return false;
             String safeName = new java.io.File(fileName).getName();
-            java.io.File targetDir = null;
-            java.io.File storageRoot = new java.io.File("/storage");
-            java.io.File[] dirs = storageRoot.listFiles();
-            if (dirs != null) {
-                for (java.io.File d : dirs) {
-                    if (d != null && d.isDirectory() && d.canWrite()) {
-                        String name = d.getName();
-                        if (!"emulated".equals(name) && !"self".equals(name)) {
-                            targetDir = d;
-                            break;
+            byte[] bytes = (content != null ? content : "").getBytes(java.nio.charset.StandardCharsets.UTF_8);
+
+            java.util.List<java.io.File> candidates = new java.util.ArrayList<>();
+            java.io.File[] rootsToScan = new java.io.File[] {
+                new java.io.File("/storage"),
+                new java.io.File("/mnt/media_rw"),
+                new java.io.File("/mnt/user/0")
+            };
+
+            for (java.io.File root : rootsToScan) {
+                if (root != null && root.isDirectory()) {
+                    java.io.File[] dirs = root.listFiles();
+                    if (dirs != null) {
+                        for (java.io.File d : dirs) {
+                            if (d != null && d.isDirectory()) {
+                                String name = d.getName();
+                                if (!"emulated".equals(name) && !"self".equals(name) && !"sdcard0".equals(name)) {
+                                    candidates.add(d);
+                                }
+                            }
                         }
                     }
+                }
+            }
+
+            for (java.io.File usbDir : candidates) {
+                try {
+                    java.io.File outFile = new java.io.File(usbDir, safeName);
+                    try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
+                        fos.write(bytes);
+                        fos.flush();
+                    }
+                    if (outFile.exists() && outFile.length() == bytes.length) {
+                        return true;
+                    }
+                } catch (Exception ignored) {
+                }
+            }
+
+            try {
+                java.io.File fallbackDir = new java.io.File(
+                    android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
+                    "CNC-Toolkit"
+                );
+                if (!fallbackDir.exists()) fallbackDir.mkdirs();
+                java.io.File outFile = new java.io.File(fallbackDir, safeName);
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
+                    fos.write(bytes);
+                    fos.flush();
+                }
+                return outFile.exists() && outFile.length() == bytes.length;
+            } catch (Exception e) {
+                return false;
+            }
+        }
                 }
             }
             if (targetDir == null) {
