@@ -445,36 +445,35 @@ public class MainActivity extends Activity {
         }
     }
 
-    private static final int REQ_USB_SAF_TREE = 4091;
+        private static final int REQ_USB_SAF_TREE = 4091;
     private static final String PREFS_USB_SAF = "cnc_usb_saf_prefs";
     private static final String KEY_SAF_TREE_URI = "saf_tree_uri";
     private String pendingSafFileName = null;
     private byte[] pendingSafBytes = null;
 
     private boolean writeViaSavedSafUri(String safeName, byte[] bytes) {
+        if (android.os.Build.VERSION.SDK_INT < 21) return false;
         try {
             android.content.SharedPreferences prefs = getSharedPreferences(PREFS_USB_SAF, MODE_PRIVATE);
             String uriStr = prefs.getString(KEY_SAF_TREE_URI, null);
             if (uriStr == null || uriStr.isEmpty()) return false;
 
             android.net.Uri treeUri = android.net.Uri.parse(uriStr);
-            androidx.documentfile.provider.DocumentFile rootDoc =
-                androidx.documentfile.provider.DocumentFile.fromTreeUri(this, treeUri);
-            if (rootDoc == null || !rootDoc.canWrite()) return false;
-
-            androidx.documentfile.provider.DocumentFile existing = rootDoc.findFile(safeName);
-            if (existing != null && existing.exists()) {
-                existing.delete();
-            }
+            String treeDocId = android.provider.DocumentsContract.getTreeDocumentId(treeUri);
+            android.net.Uri dirUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(treeUri, treeDocId);
 
             String mime = safeName.endsWith(".bat") ? "application/x-msdos-program" : "text/x-shellscript";
-            androidx.documentfile.provider.DocumentFile targetDoc = rootDoc.createFile(mime, safeName);
-            if (targetDoc == null) {
-                targetDoc = rootDoc.createFile("application/octet-stream", safeName);
+            android.net.Uri docUri = null;
+            try {
+                docUri = android.provider.DocumentsContract.createDocument(getContentResolver(), dirUri, mime, safeName);
+            } catch (Exception ignored) {
             }
-            if (targetDoc == null) return false;
+            if (docUri == null) {
+                docUri = android.provider.DocumentsContract.createDocument(getContentResolver(), dirUri, "application/octet-stream", safeName);
+            }
+            if (docUri == null) return false;
 
-            try (java.io.OutputStream os = getContentResolver().openOutputStream(targetDoc.getUri(), "wt")) {
+            try (java.io.OutputStream os = getContentResolver().openOutputStream(docUri, "wt")) {
                 if (os == null) return false;
                 os.write(bytes);
                 os.flush();
@@ -529,5 +528,5 @@ public class MainActivity extends Activity {
             return true;
         }
         return false;
-    }
-}
+    
+
