@@ -1,6 +1,5 @@
-// 1. Генериране на диагностичен скрипт за флашката (Linux/POSIX)
-function cncBuildUsbDiagScript(options = {}) {
-  const logFileName = options.logFileName || "cnc_alarms_diag.log";
+function cncBuildPosixDiagScript(options = {}) {
+  const logFileName = options.logFileName || "cnc_diag_log.txt";
   const keywords = Array.isArray(options.keywords) && options.keywords.length
     ? options.keywords.join("|")
     : "alarm|alm|error|err|fault|plc|nc|warn";
@@ -25,9 +24,8 @@ function cncBuildUsbDiagScript(options = {}) {
   ].join("\n");
 }
 
-// 1b. Генериране на Windows .bat диагностичен скрипт за флашката
 function cncBuildWindowsDiagBat(options = {}) {
-  const logFileName = options.logFileName || "cnc_alarms_diag.log";
+  const logFileName = options.logFileName || "cnc_diag_log.txt";
   const keywords = Array.isArray(options.keywords) && options.keywords.length
     ? options.keywords
     : ["alarm", "alm", "error", "err", "fault", "plc", "nc", "warn"];
@@ -55,14 +53,22 @@ function cncBuildWindowsDiagBat(options = {}) {
   ].join("\r\n");
 }
 
-// 2. Нормализиране на код на аларма (напр. "alm-102" -> "ALM102")
+function cncBuildUsbDiagScript(options = {}) {
+  const shScript = cncBuildPosixDiagScript(options);
+  const batScript = cncBuildWindowsDiagBat(options);
+  return {
+    shScript,
+    batScript,
+    script: shScript
+  };
+}
+
 function normalizeAlarmCode(value) {
   return String(value || "")
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "");
 }
 
-// 3. Индексиране на ALDB за бързо съпоставяне
 function buildAldbIndex(aldb) {
   const exactMap = new Map();
   const normalizedMap = new Map();
@@ -86,7 +92,6 @@ function buildAldbIndex(aldb) {
   return { exactMap, normalizedMap };
 }
 
-// 4. Парсване на събрания лог и съпоставяне с ALDB
 function cncIngestUsbDiagLog(rawText, aldb) {
   const sourceAldb = aldb ?? (typeof window !== "undefined" ? window.ALDB : []);
   const lines = String(rawText || "").split(/\r?\n/);
@@ -136,7 +141,6 @@ function cncIngestUsbDiagLog(rawText, aldb) {
   return entries;
 }
 
-// 5. Разделяне за табовете "Аларми" и "AI анализ"
 function cncSplitEntriesForTabs(entries = []) {
   return {
     matchedAlarms: entries.filter((e) => e.matched),
@@ -144,10 +148,19 @@ function cncSplitEntriesForTabs(entries = []) {
   };
 }
 
+if (typeof window !== "undefined") {
+  window.cncBuildPosixDiagScript = cncBuildPosixDiagScript;
+  window.cncBuildWindowsDiagBat = cncBuildWindowsDiagBat;
+  window.cncBuildUsbDiagScript = cncBuildUsbDiagScript;
+  window.cncIngestUsbDiagLog = cncIngestUsbDiagLog;
+  window.cncSplitEntriesForTabs = cncSplitEntriesForTabs;
+}
+
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
-    cncBuildUsbDiagScript,
+    cncBuildPosixDiagScript,
     cncBuildWindowsDiagBat,
+    cncBuildUsbDiagScript,
     normalizeAlarmCode,
     buildAldbIndex,
     cncIngestUsbDiagLog,
