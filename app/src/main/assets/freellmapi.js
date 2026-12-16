@@ -546,44 +546,44 @@ window.cncOfflineGeneratePlan = function(promptText) {
 
 
 window.cncBuildUsbDiagScript = function(machineHint) {
-  const mach = String(machineHint || (document.getElementById('mach') && document.getElementById('mach').value) || 'CNC Machine').trim();
+  const el = typeof document !== 'undefined' && document.getElementById('mach');
+  const mach = String(machineHint || (el && el.value) || 'CNC').replace(/[&|<>^%"'()$`\\!]/g, '').trim();
   const batScript = [
     '@echo off',
     'chcp 65001 >nul',
     'set "ROOT=%~dp0"',
     'set "OUT=%ROOT%cnc_diag_log.txt"',
-    'set "JSON_OUT=%ROOT%cnc_diag_report.json"',
-    'echo === CNC TOOLKIT DIAGNOSTIC LOG === > "%OUT%"',
-    'echo Timestamp: %DATE% %TIME% >> "%OUT%"',
-    'echo MachineHint: ' + mach + ' >> "%OUT%"',
-    'echo ComputerName: %COMPUTERNAME% >> "%OUT%"',
-    'echo UserName: %USERNAME% >> "%OUT%"',
-    'echo --- G-CODE / NC / LOG FILES ON DRIVE --- >> "%OUT%"',
-    'for %%E in (nc mp f h txt log tap gcode) do (',
-    '  for /r "%ROOT%" %%F in (*.%%E) do (',
-    '    if /I not "%%~nxF"=="cnc_diag_log.txt" (',
-    '      echo [FILE] %%~fF (%%~zF bytes) >> "%OUT%"',
-    '      findstr /I /N "alarm fault err g0 g1 g2 g3 g54 g90 g91 m02 m30" "%%~fF" 2>nul | head -n 40 >> "%OUT%"',
-    '    )',
-    '  )',
-    ')',
-    'echo {"source":"cnc-usb-diag","machine":' + JSON.stringify(mach) + ',"generatedAt":"' + '%DATE% %TIME%' + '","logFile":"cnc_diag_log.txt"} > "%JSON_OUT%"',
-    'echo Готово! Логът е записан в %OUT% и %JSON_OUT%',
-    'pause'
-  ].join('\r\n');
-
+    'set "BASE=C:\\ProgramData\\Siemens\\MotionControl"',
+    'echo === CNC TOOLKIT %DATE% %TIME% %COMPUTERNAME% ' + mach + ' === > "%OUT%"',
+    'set FOUND=0',
+    'for %%D in (user oem addon siemens) do call :collect %%D',
+    'if %FOUND%==0 echo STATUS=SOURCE_NOT_FOUND >> "%OUT%"',
+    'echo Done: %OUT%',
+    'pause',
+    'exit /b',
+    ':collect',
+    'set "SRC=%BASE%\\%1\\sinumerik\\hmi\\log"',
+    'if not exist "%SRC%" exit /b',
+    'set FOUND=1',
+    'xcopy "%SRC%\\*" "%ROOT%cnc_logs\\%1\\" /E /I /C /Y /Q >nul',
+    'findstr /S /I /N "alarm error fault" "%SRC%\\*" >> "%OUT%"',
+    'exit /b'
+  ].join('\r\n') + '\r\n';
   const shScript = [
-    '#!/usr/bin/env bash',
-    'set -euo pipefail',
-    'DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"',
+    '#!/bin/sh',
+    'DIR="$(cd "$(dirname "$0")" && pwd)"',
+    'SRC="${1:-/card/user/sinumerik/hmi/log}"',
     'OUT="$DIR/cnc_diag_log.txt"',
-    'JSON_OUT="$DIR/cnc_diag_report.json"',
-    '{"echo === CNC TOOLKIT DIAGNOSTIC LOG ==="; date -Iseconds; echo "MachineHint: ' + mach.replace('"', '') + '"; uname -a; find "$DIR" -maxdepth 3 -type f \( -name "*.nc" -o -name "*.mpf" -o -name "*.spf" -o -name "*.log" -o -name "*.txt" \) ! -name "cnc_diag_log.txt" -exec head -n 50 {} + 2>/dev/null || true;} > "$OUT"',
-  "printf '{\"source\":\"cnc-usb-diag\",\"machine\":%s,\"logFile\":\"cnc_diag_log.txt\"}\\n' " + JSON.stringify(mach) + " > \"$JSON_OUT\"",
-    'echo "Готово: $OUT"'
-  ].join('\n');
-
-  return { batScript, shScript };
+    'echo "=== CNC TOOLKIT $(date) ' + mach + ' ===" > "$OUT"',
+    'if [ -d "$SRC" ]; then',
+    '  mkdir -p "$DIR/cnc_logs" && cp -r "$SRC/." "$DIR/cnc_logs/"',
+    '  grep -rIinE "alarm|error|fault" "$SRC" >> "$OUT"',
+    'else',
+    '  echo "STATUS=SOURCE_NOT_FOUND $SRC" >> "$OUT"',
+    'fi',
+    'echo "Done: $OUT"'
+  ].join('\n') + '\n';
+  return { batScript, shScript, script: shScript };
 };
 
 window.cncDownloadTextFile = function(filename, content) {
