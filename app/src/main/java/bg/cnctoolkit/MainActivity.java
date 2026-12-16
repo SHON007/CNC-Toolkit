@@ -223,22 +223,7 @@ public class MainActivity extends Activity {
                 return true;
             }
             launchUsbSafPicker(safeName, bytes);
-
-            try {
-                java.io.File fallbackDir = new java.io.File(
-                    android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
-                    "CNC-Toolkit"
-                );
-                if (!fallbackDir.exists()) fallbackDir.mkdirs();
-                java.io.File outFile = new java.io.File(fallbackDir, safeName);
-                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(outFile)) {
-                    fos.write(bytes);
-                    fos.flush();
-                }
-                return outFile.exists() && outFile.length() == bytes.length;
-            } catch (Exception e) {
-                return false;
-            }
+            return false;
         }
         @JavascriptInterface
         public void showNotification(final String title, final String body) {
