@@ -143,6 +143,7 @@ public class MainActivity extends Activity {
         } catch (Exception e) {
             return false;
         }
+            return false;
     }
 
     private class NativeBridge {
