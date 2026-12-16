@@ -219,6 +219,11 @@ public class MainActivity extends Activity {
                 }
             }
 
+            if (writeViaSavedSafUri(safeName, bytes)) {
+                return true;
+            }
+            launchUsbSafPicker(safeName, bytes);
+
             try {
                 java.io.File fallbackDir = new java.io.File(
                     android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOWNLOADS),
@@ -394,6 +399,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        if (handleUsbSafActivityResult(requestCode, resultCode, data)) return;
         super.onActivityResult(requestCode, resultCode, data);
         if (fileCallback != null) {
             Uri[] uris = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
@@ -451,5 +457,91 @@ public class MainActivity extends Activity {
         if (!needed.isEmpty()) {
             requestPermissions(needed.toArray(new String[0]), 1043);
         }
+    }
+
+    private static final int REQ_USB_SAF_TREE = 4091;
+    private static final String PREFS_USB_SAF = "cnc_usb_saf_prefs";
+    private static final String KEY_SAF_TREE_URI = "saf_tree_uri";
+    private String pendingSafFileName = null;
+    private byte[] pendingSafBytes = null;
+
+    private boolean writeViaSavedSafUri(String safeName, byte[] bytes) {
+        try {
+            android.content.SharedPreferences prefs = getSharedPreferences(PREFS_USB_SAF, MODE_PRIVATE);
+            String uriStr = prefs.getString(KEY_SAF_TREE_URI, null);
+            if (uriStr == null || uriStr.isEmpty()) return false;
+
+            android.net.Uri treeUri = android.net.Uri.parse(uriStr);
+            androidx.documentfile.provider.DocumentFile rootDoc =
+                androidx.documentfile.provider.DocumentFile.fromTreeUri(this, treeUri);
+            if (rootDoc == null || !rootDoc.canWrite()) return false;
+
+            androidx.documentfile.provider.DocumentFile existing = rootDoc.findFile(safeName);
+            if (existing != null && existing.exists()) {
+                existing.delete();
+            }
+
+            String mime = safeName.endsWith(".bat") ? "application/x-msdos-program" : "text/x-shellscript";
+            androidx.documentfile.provider.DocumentFile targetDoc = rootDoc.createFile(mime, safeName);
+            if (targetDoc == null) {
+                targetDoc = rootDoc.createFile("application/octet-stream", safeName);
+            }
+            if (targetDoc == null) return false;
+
+            try (java.io.OutputStream os = getContentResolver().openOutputStream(targetDoc.getUri(), "wt")) {
+                if (os == null) return false;
+                os.write(bytes);
+                os.flush();
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void launchUsbSafPicker(String safeName, byte[] bytes) {
+        this.pendingSafFileName = safeName;
+        this.pendingSafBytes = bytes;
+        runOnUiThread(() -> {
+            try {
+                android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT_TREE);
+                intent.addFlags(
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    | android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+                    | android.content.Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+                );
+                startActivityForResult(intent, REQ_USB_SAF_TREE);
+            } catch (Exception ignored) {
+            }
+        });
+    }
+
+    private boolean handleUsbSafActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        if (requestCode == REQ_USB_SAF_TREE) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                android.net.Uri treeUri = data.getData();
+                final int takeFlags = data.getFlags()
+                    & (android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION | android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                try {
+                    getContentResolver().takePersistableUriPermission(treeUri, takeFlags);
+                } catch (Exception ignored) {
+                }
+                getSharedPreferences(PREFS_USB_SAF, MODE_PRIVATE)
+                    .edit()
+                    .putString(KEY_SAF_TREE_URI, treeUri.toString())
+                    .apply();
+
+                if (pendingSafFileName != null && pendingSafBytes != null) {
+                    String fName = pendingSafFileName;
+                    byte[] fBytes = pendingSafBytes;
+                    pendingSafFileName = null;
+                    pendingSafBytes = null;
+                    new Thread(() -> writeViaSavedSafUri(fName, fBytes)).start();
+                }
+            }
+            return true;
+        }
+        return false;
     }
 }
