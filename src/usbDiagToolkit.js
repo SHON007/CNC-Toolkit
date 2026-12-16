@@ -111,7 +111,7 @@ function cncIngestUsbDiagLog(rawText, aldb) {
 
     const hasAlarmContext = /\b(alarm|alm|error|err|fault|plc|nc|warn|warning)\b/i.test(trimmed);
     const codeMatch = hasAlarmContext
-      ? trimmed.match(/(?:\b(?:alarm|alm|error|err|fault|plc|nc|code)[:=\s#-]*)([A-Z]{0,4}[-_:]?\d{2,6}[A-Z0-9]*)\b/i)
+      ? trimmed.match(/(?:\b(?:alarm|alm|error|err|fault|plc|nc|code)(?:[_-]?code)?\s*[:=#-]*\s*)([A-Z]{0,4}[-_:]?\d{2,6}[A-Z0-9]*)\b/i)
       : null;
 
     const rawCode = codeMatch ? codeMatch[1].toUpperCase() : null;
