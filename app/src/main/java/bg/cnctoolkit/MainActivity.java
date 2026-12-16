@@ -140,6 +140,11 @@ public class MainActivity extends Activity {
                         || h.startsWith("172.17.") || h.startsWith("172.18.") || h.startsWith("172.19.")
                         || h.startsWith("172.2") || h.startsWith("172.30.") || h.startsWith("172.31.");
             }
+            runOnUiThread(() -> android.widget.Toast.makeText(
+                MainActivity.this,
+                "Записано на флашката: " + safeName,
+                android.widget.Toast.LENGTH_SHORT
+            ).show());
             return true;
         } catch (Exception e) {
             return false;
