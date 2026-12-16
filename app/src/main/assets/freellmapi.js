@@ -586,6 +586,13 @@ window.cncBuildUsbDiagScript = function(machineHint) {
   return { batScript, shScript, script: shScript };
 };
 
+window.cncWriteBundleToUsbFlash = function(bundle) {
+  if (!window.Native || typeof window.Native.writeUsbFile !== 'function') return { wroteToNative: false };
+  const a = window.Native.writeUsbFile('cnc_diag_collect.bat', bundle.batScript);
+  const b = window.Native.writeUsbFile('cnc_diag_collect.sh', bundle.shScript);
+  return { wroteToNative: true, message: a && b ? 'Записано на флашката.' : 'Избери основната папка на флашката и разреши достъпа.' };
+};
+
 window.cncDownloadTextFile = function(filename, content) {
   if (typeof document === 'undefined' || typeof Blob === 'undefined' || typeof URL === 'undefined') return;
   try {
@@ -742,7 +749,7 @@ window.cncIngestUsbDiagLog = async function(rawContent) {
           box.textContent = [
             usbWrite.message || 'Сгенерирани са файловете за флашката: cnc_diag_collect.bat и cnc_diag_collect.sh.',
             usbWrite.wroteToNative
-              ? '1) Файловете са записани на USB носителя/папка.'
+              ? '1) Изчакай съобщението „Записано“.'
               : '1) Качи ги на USB флашката (ако флашката е на телефона през OTG, премести свалените файлове в нея).',
             '2) Вкарай флашката в CNC системата/компютъра и пусни скрипта – той създава cnc_diag_log.txt.',
             '3) Върни флашката на телефона и натисни "Прочети лог от флашка".'

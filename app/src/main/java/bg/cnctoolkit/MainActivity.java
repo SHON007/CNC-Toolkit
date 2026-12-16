@@ -430,8 +430,7 @@ public class MainActivity extends Activity {
         private static final int REQ_USB_SAF_TREE = 4091;
     private static final String PREFS_USB_SAF = "cnc_usb_saf_prefs";
     private static final String KEY_SAF_TREE_URI = "saf_tree_uri";
-    private String pendingSafFileName = null;
-    private byte[] pendingSafBytes = null;
+    private final java.util.Map<String, byte[]> pendingSafFiles = new java.util.concurrent.ConcurrentHashMap<>();
 
     private boolean writeViaSavedSafUri(String safeName, byte[] bytes) {
         if (android.os.Build.VERSION.SDK_INT < 21) return false;
@@ -444,15 +443,13 @@ public class MainActivity extends Activity {
             String treeDocId = android.provider.DocumentsContract.getTreeDocumentId(treeUri);
             android.net.Uri dirUri = android.provider.DocumentsContract.buildDocumentUriUsingTree(treeUri, treeDocId);
 
-            String mime = safeName.endsWith(".bat") ? "application/x-msdos-program" : "text/x-shellscript";
-            android.net.Uri docUri = null;
             try {
-                docUri = android.provider.DocumentsContract.createDocument(getContentResolver(), dirUri, mime, safeName);
+                String oldId = treeDocId + (treeDocId.endsWith(":") ? "" : "/") + safeName;
+                android.provider.DocumentsContract.deleteDocument(getContentResolver(),
+                    android.provider.DocumentsContract.buildDocumentUriUsingTree(treeUri, oldId));
             } catch (Exception ignored) {
             }
-            if (docUri == null) {
-                docUri = android.provider.DocumentsContract.createDocument(getContentResolver(), dirUri, "application/octet-stream", safeName);
-            }
+            android.net.Uri docUri = android.provider.DocumentsContract.createDocument(getContentResolver(), dirUri, "application/octet-stream", safeName);
             if (docUri == null) return false;
 
             try (java.io.OutputStream os = getContentResolver().openOutputStream(docUri, "wt")) {
@@ -467,8 +464,9 @@ public class MainActivity extends Activity {
     }
 
     private void launchUsbSafPicker(String safeName, byte[] bytes) {
-        this.pendingSafFileName = safeName;
-        this.pendingSafBytes = bytes;
+        boolean pickerAlreadyOpen = !pendingSafFiles.isEmpty();
+        pendingSafFiles.put(safeName, bytes);
+        if (pickerAlreadyOpen) return;
         runOnUiThread(() -> {
             try {
                 android.util.Log.d("CNC_USB", "Launching SAF picker for " + safeName);
@@ -502,14 +500,15 @@ public class MainActivity extends Activity {
                     .putString(KEY_SAF_TREE_URI, treeUri.toString())
                     .apply();
 
-                if (pendingSafFileName != null && pendingSafBytes != null) {
-                    String fName = pendingSafFileName;
-                    byte[] fBytes = pendingSafBytes;
-                    pendingSafFileName = null;
-                    pendingSafBytes = null;
-                    new Thread(() -> writeViaSavedSafUri(fName, fBytes)).start();
-                }
+                final java.util.Map<String, byte[]> files = new java.util.HashMap<>(pendingSafFiles);
+                new Thread(() -> {
+                    for (java.util.Map.Entry<String, byte[]> f : files.entrySet()) {
+                        final String msg = (writeViaSavedSafUri(f.getKey(), f.getValue()) ? "Записано: " : "Грешка при запис: ") + f.getKey();
+                        runOnUiThread(() -> android.widget.Toast.makeText(MainActivity.this, msg, android.widget.Toast.LENGTH_LONG).show());
+                    }
+                }).start();
             }
+            pendingSafFiles.clear();
             return true;
         }
         return false;
