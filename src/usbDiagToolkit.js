@@ -63,6 +63,35 @@ function cncBuildUsbDiagScript(options = {}) {
   };
 }
 
+function cncWriteBundleToUsbFlash(bundle, options = {}) {
+  const batName = options.batFileName || "cnc_diag_collect.bat";
+  const shName = options.shFileName || "cnc_diag_collect.sh";
+  const result = {
+    wroteToNative: false,
+    files: [batName, shName],
+    message: ""
+  };
+
+  if (typeof window !== "undefined" && window.Native) {
+    try {
+      if (typeof window.Native.writeUsbFile === "function") {
+        const okBat = window.Native.writeUsbFile(batName, bundle.batScript || "");
+        const okSh = window.Native.writeUsbFile(shName, bundle.shScript || "");
+        if (okBat !== false && okSh !== false) {
+          result.wroteToNative = true;
+          result.message = `Записано директно на USB флашката: ${batName} и ${shName}.`;
+          return result;
+        }
+      }
+    } catch (err) {
+      result.message = `Грешка при директен запис на флашката: ${err && err.message ? err.message : err}`;
+    }
+  }
+
+  result.message = `Сгенерирани са файловете: ${batName} и ${shName}.`;
+  return result;
+}
+
 function normalizeAlarmCode(value) {
   return String(value || "")
     .toUpperCase()
@@ -152,6 +181,7 @@ if (typeof window !== "undefined") {
   window.cncBuildPosixDiagScript = cncBuildPosixDiagScript;
   window.cncBuildWindowsDiagBat = cncBuildWindowsDiagBat;
   window.cncBuildUsbDiagScript = cncBuildUsbDiagScript;
+  window.cncWriteBundleToUsbFlash = cncWriteBundleToUsbFlash;
   window.cncIngestUsbDiagLog = cncIngestUsbDiagLog;
   window.cncSplitEntriesForTabs = cncSplitEntriesForTabs;
 }
@@ -161,6 +191,7 @@ if (typeof module !== "undefined" && module.exports) {
     cncBuildPosixDiagScript,
     cncBuildWindowsDiagBat,
     cncBuildUsbDiagScript,
+    cncWriteBundleToUsbFlash,
     normalizeAlarmCode,
     buildAldbIndex,
     cncIngestUsbDiagLog,
